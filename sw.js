@@ -1,11 +1,13 @@
-/* 초곡샬레 영상편집기 — 오프라인 캐시 서비스워커 (v15)
+/* 초곡샬레 영상편집기 — 오프라인 캐시 서비스워커 (v16)
    전략: 설치 시 앱 껍데기 선캐시 → 요청 시 캐시 우선 + 백그라운드 갱신(stale-while-revalidate)
    내비게이션 요청이 오프라인이면 index.html로 폴백.
    v14: 캐시 이름을 앱 버전과 맞추고(chogok-video-v14), 새 버전이 이 화면을 넘겨받으면
         페이지에 SW_UPDATED 를 알려 '새 버전이 있어요 · 다시 열기' 배너를 띄울 수 있게 한다.
    v15: 클립을 톡 누르면 보이는 타임라인 맨 앞으로 부드럽게 정렬(+왼쪽 가장자리 드래그 자동 스크롤,
-        Wake Lock release 시 안내 문구 복원) → 캐시 chogok-video-v15. */
-const CACHE = 'chogok-video-v15';
+        Wake Lock release 시 안내 문구 복원) → 캐시 chogok-video-v15.
+   v16: 사진·영상을 올린 뒤 타임라인이 오른쪽 빈 여백 끝까지 밀려 방금 넣은 클립이 화면 밖으로
+        사라지던 것을 막고(새 클립이 보이는 자리까지만 스크롤) → 캐시 chogok-video-v16. */
+const CACHE = 'chogok-video-v16';
 const ASSETS = [
   './',
   './index.html',
