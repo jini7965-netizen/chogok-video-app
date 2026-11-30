@@ -1131,7 +1131,7 @@ canvas#preview{-webkit-touch-callout:none}
   <div class="modal-card help-card">
     <button class="modal-x" id="btnHelpClose" aria-label="닫기">×</button>
     <h2>초곡샬레 선생님 1분 사용법</h2>
-    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요.</p>
+    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v15</span></p>
     <ol class="help-steps" id="helpSteps"></ol>
     <div class="help-tipbox">
       <b>자주 쓰는 손동작</b>
@@ -3065,6 +3065,22 @@ function moveSelectedClip(dir) {
   renderAll();
   toast((dir < 0 ? '◀ ' : '') + label + '을 ' + (j + 1) + '번째로 옮겼어요' + (dir > 0 ? ' ▶' : ''), 'ok');
 }
+/* v15: 클립을 톡 누르면 그 클립의 시작점이 타임라인 화면의 맨 앞(왼쪽 '영상/자막·이미지/음악' 라벨 바로 오른쪽)으로
+   오게 부드럽게 스크롤한다. 순서는 바꾸지 않는다 — '보이는 화면의 젤 앞'만 맞추는 기능이다.
+   · scrollLeft = 클립 시작 시간 × 확대값 → 왼쪽 라벨에 클립 시작점이 딱 붙는다
+   · 마지막 클립도 맨 앞에 올 수 있도록 renderTimeline 이 오른쪽에 화면 폭만큼 여백을 둔다 */
+function scrollClipToFront(c, smooth) {
+  const sc = $('#tlScroll');
+  if (!sc || !c) return 0;
+  const maxScroll = Math.max(0, sc.scrollWidth - sc.clientWidth);
+  const want = clamp(c.start * state.zoom, 0, maxScroll);
+  if (smooth === false) {
+    sc.scrollLeft = want;
+  } else {
+    try { sc.scrollTo({ left: want, behavior: 'smooth' }); } catch (e) { sc.scrollLeft = want; }
+  }
+  return want;
+}
 function setClipSpeed(c, speed) {
   if (!c || c.kind === 'image') return;
   const old = c.speed || 1;
@@ -3230,7 +3246,9 @@ function renderTimeline() {
   const dur = totalDuration();
   const total = Math.max(dur, 1);
   const scW = $('#tlScroll').clientWidth || 700;
-  const width = Math.max(total * zoom + 230, scW - 18);
+  /* v15: 마지막 클립도 화면 맨 앞까지 올 수 있게 타임라인 오른쪽에 화면 폭만큼 여백을 둔다 */
+  const tailPad = Math.max(240, scW + 40);
+  const width = Math.max(total * zoom + tailPad, scW - 18);
   tlContent.style.width = width + 'px';
   renderRuler(Math.max(total, (width - 40) / zoom), zoom);
   const dragClipId = (typeof tlDrag !== 'undefined' && tlDrag && tlDrag.kind === 'clip') ? tlDrag.c.id : '';
@@ -5129,6 +5147,19 @@ tlContent.addEventListener('pointerdown', e => {
   if (tlDrag || tlDragUi) { e.preventDefault(); return; }
   if (e.target.closest('#playhead')) {
     e.preventDefault();
+    /* v15: 재생헤드 히트박스(32px)가 클립 위쪽의 🗑 삭제 버튼과 길이 손잡이를 덮고 있을 때는
+       재생헤드보다 그 버튼이 먼저다 — 재생헤드를 잠시 통과시켜 아래엣 무엇이 있는지 본다 */
+    const phUnder = $('#playhead');
+    if (phUnder) phUnder.classList.add('tap-through');
+    const underEl = document.elementFromPoint(e.clientX, e.clientY);
+    if (phUnder) phUnder.classList.remove('tap-through');
+    const delUnder = underEl && underEl.closest ? underEl.closest('[data-del]') : null;
+    if (delUnder && Date.now() - clipDelArmedAt > 400) {
+      e.stopPropagation();
+      const dc0 = clipById(delUnder.dataset.del);
+      if (dc0) { state.selected = { type: 'clip', id: dc0.id }; deleteSelected(); }
+      return;
+    }
     /* v14: 방금 톡 눌러 재생헤드가 놓인 바로 그 자리라면, 아래에 있던 클립을 잡는다 */
     if (phGraceActive(e.clientX, e.clientY)) {
       phGraceClear();
@@ -5141,7 +5172,7 @@ tlContent.addEventListener('pointerdown', e => {
       if (cu) {
         const gx = e.clientX - tlContent.getBoundingClientRect().left;
         selectClip(cu.id);
-        tlDrag = { kind: 'clip', c: cu, x: gx, tapX: gx, moved: false, snap: snapshot() };
+        tlDrag = { kind: 'clip', c: cu, x: gx, tapX: gx, tapAt: Date.now(), moved: false, snap: snapshot() };
         e.preventDefault();
         return;
       }
@@ -5161,6 +5192,8 @@ tlContent.addEventListener('pointerdown', e => {
      (같은 자리에서 바로 끌어 순서를 바꾸려는 손가락을 삭제로 오해하지 않게) */
   if (delEl && Date.now() - clipDelArmedAt > 400) {
     e.preventDefault();
+    /* v15: 🗑 삭제 버튼을 누른 것만 지우고, '클립 톡 → 맨 앞 정렬'은 절대 일어나지 않게 한다 */
+    e.stopPropagation();
     const dc = clipById(delEl.dataset.del);
     if (dc) { state.selected = { type: 'clip', id: dc.id }; deleteSelected(); }
     return;
@@ -5220,8 +5253,9 @@ tlContent.addEventListener('pointerdown', e => {
     if (c) {
       selectClip(c.id);
       /* v13: 사진·클립 본체는 '꾹 누르기 삭제' 없이 오직 끌어서 순서 바꾸기 —
-         삭제는 클립 오른쪽 🗑 버튼이나 하단 맨 끝 🗑 삭제 탭으로 한다(드래그와 절대 겹치지 않게). */
-      tlDrag = { kind: 'clip', c, x, tapX: x, moved: false, snap: snapshot() };
+         삭제는 클립 오른쪽 🗑 버튼이나 하단 맨 끝 🗑 삭제 탭으로 한다(드래그와 절대 겹치지 않게).
+         v15: tapAt 으로 '짧게 톡'인지 가려 둔다(길게 눌렀거나 끌었으면 맨 앞 정렬을 하지 않는다) */
+      tlDrag = { kind: 'clip', c, x, tapX: x, tapAt: Date.now(), moved: false, snap: snapshot() };
       e.preventDefault();
     }
   } else {
@@ -5372,6 +5406,7 @@ window.addEventListener('pointerup', e => {
   const dragKind = tlDrag.kind, dragMoved = tlDrag.moved;
   const dragOv = tlDrag.ov || null, dragAu = tlDrag.a || null, dragClip = tlDrag.c || null;
   const dragTapX = tlDrag.tapX;   // v14: 톡 누른 x (끌지 않았을 때 그 자리로 이동)
+  const dragTapAt = tlDrag.tapAt || 0;   // v15: 톡 누른 시각 — 짧게 탭한 경우에만 맨 앞 정렬
   let clipMoved = false;
   /* v13: 끌어서 떠 있는 클립을 손 뗀 자리에 내려놓는다 */
   if (dragKind === 'clip' && tlDragUi && dragClip) {
@@ -5389,15 +5424,19 @@ window.addEventListener('pointerup', e => {
     updateHistoryButtons();
   }
   tlDrag = null;
-  /* v14: 사진·영상 클립을 끌지 않고 톡 누르면, 누른 그 자리로 재생 헤드와 미리보기가 바로 이동한다
-     (끌어서 순서를 바꾼 경우에는 dragMoved 가 true 라 이동하지 않는다) */
-  if (dragKind === 'clip' && !dragMoved && dragClip && dragTapX != null && state.clips.indexOf(dragClip) >= 0) {
-    const tapT = clamp(dragTapX / state.zoom, dragClip.start, Math.max(dragClip.start, dragClip.start + dragClip.duration - 0.02));
-    seekTo(tapT, true);
-    phGrace = { x: e.clientX, y: e.clientY, until: Date.now() + 1600 };
-  }
   if ((dragKind === 'audio' || dragKind === 'autrim') && state.playing) { stopAllMusic(); syncMusic(state.time); }   // 음악 블록을 옮겼거나 길이를 바꿨으면 새 구간으로
   renderTimeline();
+  /* v15: 사진·영상 클립을 '짧게 톡' 누르면 (1) 그 클립이 골라지고(보라 테두리는 selectClip 이 처리)
+     (2) 재생헤드·미리보기가 그 클립의 시작 시간(clip.start)으로 옮겨 가고
+     (3) 타임라인이 부드럽게 가로 스크롤해 그 클립의 시작점이 보이는 화면의 맨 앞(왼쪽 라벨 바로 오른쪽)에 온다.
+     길게 눌렀거나(0.6초 초과) 끌어서 순서를 바꾼 경우·두 손가락 밀기에는 작동하지 않는다.
+     다시 그린 다음에 스크롤해야 부드러운 이동이 취소되지 않는다. */
+  if (dragKind === 'clip' && !dragMoved && dragClip && dragTapX != null && state.clips.indexOf(dragClip) >= 0
+    && (!dragTapAt || Date.now() - dragTapAt < 600)) {
+    seekTo(dragClip.start, true);
+    scrollClipToFront(dragClip, true);
+    phGrace = { x: e.clientX, y: e.clientY, until: Date.now() + 1600 };
+  }
   if (dragMoved && dragKind === 'ovtrim' && dragOv) toast(trimTipText('ov', dragOv), 'ok');
   if (dragMoved && dragKind === 'trim' && dragClip && dragClip.kind === 'image') toast('🖼 사진 길이 ' + dragClip.duration.toFixed(1) + '초 (0.5~60초)', 'ok');
   if (dragMoved && dragKind === 'autrim' && dragAu) toast(trimTipText('audio', dragAu), 'ok');
@@ -5802,7 +5841,8 @@ async function acquireWakeLock() {
     if (wakeLock) return true;
     wakeLock = await navigator.wakeLock.request('screen');
     if (wakeLock && wakeLock.addEventListener) {
-      wakeLock.addEventListener('release', () => { wakeLock = null; });
+      /* v15: 내보내는 도중 OS가 화면 잠금을 풀어 버리면(wakeLock release) 안내도 '화면을 켜 두세요'로 되돌린다 */
+      wakeLock.addEventListener('release', () => { wakeLock = null; if (exporting) syncExportWakeHint(false); });
     }
     return !!wakeLock;
   } catch (e) { wakeLock = null; return false; }
@@ -6343,6 +6383,7 @@ function reorderClipTo(c, idx) {
    · 꾹 누르기 삭제는 없다(삭제는 클립 🗑 · 하단 🗑 탭) → 드래그와 겹치지 않는다 */
 let tlDragUi = null;
 let tlAutoRaf = 0;
+const TL_EDGE = 58;   // v15: 끌고 있는 손가락이 좌우 이 안으로 들어오면 자동 스크롤 (왼쪽도 같이)
 function tlClipBlockEl(id) { return tlContent.querySelector('.clip-block[data-id="' + id + '"]'); }
 function tlDragStart(c) {
   if (tlDragUi) return;
@@ -6363,7 +6404,7 @@ function tlDragStart(c) {
   if (lane) lane.appendChild(caret);
   blk.classList.add('dragging');
   document.body.classList.add('reorder-dragging');
-  tlDragUi = { c, ghost, caret, w: r.width, h: r.height, idx: null, edge: 0, lastX: 0, lastY: 0 };
+  tlDragUi = { c, ghost, caret, w: r.width, h: r.height, idx: null, edge: 0, edgePower: 0, lastX: 0, lastY: 0 };
   try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { }
   if (!tlAutoRaf) tlAutoRaf = requestAnimationFrame(tlAutoStep);
 }
@@ -6381,12 +6422,16 @@ function tlDragMove(clientX, clientY) {
     u.caret.style.left = Math.max(0, boundary * state.zoom - 1) + 'px';
     u.caret.style.display = '';
   }
-  /* 좌우 끝에 닿으면 그 방향으로 자동 스크롤 */
+  /* 좌우 끝에 닿으면 그 방향으로 자동 스크롤 — v15: 왼쪽 끝도 똑같이, 끝에 깊이 들어갈수록 빠르게 */
   const sc = $('#tlScroll');
   if (sc) {
     const sr = sc.getBoundingClientRect();
-    const pad = 54;
-    u.edge = clientX < sr.left + pad ? -1 : (clientX > sr.right - pad ? 1 : 0);
+    const fromLeft = clientX - sr.left, fromRight = sr.right - clientX;
+    let dir = 0, power = 0;
+    if (fromRight < TL_EDGE && fromRight <= fromLeft) { dir = 1; power = (TL_EDGE - fromRight) / TL_EDGE; }
+    else if (fromLeft < TL_EDGE) { dir = -1; power = (TL_EDGE - fromLeft) / TL_EDGE; }
+    u.edge = dir;
+    u.edgePower = clamp(power, 0, 1);
   }
 }
 function tlAutoStep() {
@@ -6396,8 +6441,14 @@ function tlAutoStep() {
     const sc = $('#tlScroll');
     if (sc) {
       const before = sc.scrollLeft;
-      sc.scrollLeft = before + u.edge * 9;
-      if (Math.abs(sc.scrollLeft - before) > 0.3) tlDragMove(u.lastX, u.lastY);   // 스크롤한 만큼 삽입선·고스트 다시 계산
+      /* 가장자리에 살짝 닿으면 천천히, 더 깊이 밀면 빨라진다(초당 15px~19px 수준) */
+      const step = 2.4 + 15 * (u.edgePower || 0);
+      sc.scrollLeft = clamp(before + u.edge * step, 0, Math.max(0, sc.scrollWidth - sc.clientWidth));
+      if (Math.abs(sc.scrollLeft - before) > 0.3) {
+        tlDragMove(u.lastX, u.lastY);   // 스크롤한 만큼 삽입선·고스트 다시 계산
+        /* 스크롤로 놓일 자리가 바뀌므로 ‘n번째로 놓기’ 안내도 같이 갱신 */
+        if (u.idx != null) showTrimTip({ clientX: u.lastX, clientY: u.lastY }, '↔ ' + Math.min(state.clips.length, u.idx + 1) + '번째로 놓기 (' + Math.min(state.clips.length, u.idx + 1) + '/' + state.clips.length + ')');
+      }
     }
   }
   tlAutoRaf = requestAnimationFrame(tlAutoStep);
@@ -8558,7 +8609,7 @@ const HELP_TIPS = [
   '사진 클립을 톡 눌러 고르면 오른쪽에 <b>노란 손잡이</b>가 생겨요. 끌면 사진 길이가 <b>0.5초~60초</b> 안에서 늘어나거나 줄어들어요.',
   '템플릿 탭에서 <b>크리스마스·새해·설날·생일잔치·키즈카페·자존감 대회·졸업여행·즐거운 하루</b>를 누르면 소개화면·엔딩·자막·스티커·BGM이 한 번에 들어가고, 자막은 자막 탭에서 그대로 고칠 수 있어요.',
   '편집을 마치고 <b>✓ 확인</b>을 누르면 선택이 풀리고 타임라인이 크게 펴져요.',
-  '사진·클립을 <b>손가락으로 끌면 살짝 떠오르며 파란 삽입선</b>이 생겨요 — 그 자리에 놓으면 순서가 바뀝니다. 버튼으로는 편집 탭의 <b>◀ 앞으로 · 뒤로 ▶</b>를 누르면 한 칸씩 움직여요.',
+  '사진·클립을 <b>톡 누르면</b> 그 사진이 골라지면서 타임라인이 부드럽게 옆으로 흘러 <b>그 사진이 화면 맨 앞</b>에 딱 오고, 재생헤드·미리보기도 그 장면으로 바뀌어요. 순서를 바꾸려면 <b>손가락으로 끌어</b> 파란 삽입선 자리에 놓거나 편집 탭의 <b>◀ 앞으로 · 뒤로 ▶</b>를 쓰세요. 끌어서 양쪽 끝까지 가면 타임라인이 저절로 따라 흐릅니다.',
   '앱을 닫아도 <b>자동 임시저장</b>돼서 첫 화면의 <b>이어서 편집하기</b>로 돌아올 수 있어요.'
 ];
 function openHelpModal() {
@@ -8760,6 +8811,24 @@ function boot() {
         hidden: () => { const b = document.getElementById('updateBanner'); return !b || b.hidden; },
         text: () => { const b = document.getElementById('updateBanner'); return b ? b.textContent.replace(/\s+/g, ' ').trim() : ''; }
       }
+    },
+    /* ---- v15: 클립 톡 → 보이는 타임라인 맨 앞 정렬 · 왼쪽 가장자리 드래그 자동 스크롤 · Wake Lock release 문구 복원 ---- */
+    v15: {
+      align: scrollClipToFront,
+      selIndex: () => { const c = selectedClip(); return c ? state.clips.indexOf(c) : -1; },
+      scrollLeft: () => $('#tlScroll').scrollLeft,
+      /* 클립 블록의 왼쪽 끝이 타임라인 화면(라벨 바로 오른쪽)의 왼쪽 끝에 얼마나 가깝게 붙었는지 */
+      alignInfo: (id) => {
+        const sc = $('#tlScroll');
+        const blk = id ? tlClipBlockEl(id) : (selectedClip() ? tlClipBlockEl(selectedClip().id) : null);
+        if (!sc || !blk) return null;
+        const br = blk.getBoundingClientRect(), vr = sc.getBoundingClientRect();
+        return { gap: +(br.left - vr.left).toFixed(1), viewLeft: Math.round(vr.left), viewRight: Math.round(vr.right),
+                 scrollLeft: +sc.scrollLeft.toFixed(1), maxScroll: Math.round(sc.scrollWidth - sc.clientWidth),
+                 tailSpace: Math.round(sc.scrollWidth - vr.width) };
+      },
+      dragEdge: () => (tlDragUi ? { edge: tlDragUi.edge, power: +(tlDragUi.edgePower || 0).toFixed(3), idx: tlDragUi.idx } : null),
+      setExporting: v => { exporting = !!v; }
     }
   };
 }
