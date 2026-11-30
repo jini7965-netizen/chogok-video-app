@@ -188,6 +188,24 @@ canvas#preview.dragging{cursor:grabbing}
 .export-hint.warn{background:rgba(255,209,102,.10); border-color:rgba(255,209,102,.32); color:#ffe6a8}
 .export-hint.warn b{color:#fff3cf}
 .q-opt.rec{border-color:rgba(255,209,102,.6)}
+/* v16: 외부 공개용 확인창 — 체크한 경우에만 아래 두 항목이 나타나고, 둘 다 확인해야 내보내기가 켜진다 */
+.pub-gate{margin:10px 0 2px; padding:10px 12px; border-radius:12px; border:1px solid #2a3446; background:#141a24}
+.pub-check{display:flex; align-items:flex-start; gap:8px; font-size:12px; line-height:1.45; color:#c2ccdd; cursor:pointer}
+.pub-check + .pub-check{margin-top:8px}
+.pub-check input{flex:0 0 auto; width:17px; height:17px; margin:1px 0 0; accent-color:#8b6cff}
+.pub-check b{color:#ffd9a8}
+.pub-sub{margin:8px 0 0 25px; padding:9px 11px; border-radius:10px; background:rgba(255,209,102,.08); border:1px solid rgba(255,209,102,.26)}
+.pub-sub[hidden]{display:none}
+.pub-sub .pub-check{color:#ffe6a8; font-size:11.5px}
+.pub-sub .pub-check b{color:#fff}
+.pub-note{margin:8px 0 0; font-size:11px; line-height:1.45; color:#ffcf7a}
+.pub-note[hidden]{display:none}
+.q-opt:disabled{opacity:.45; cursor:not-allowed; border-color:#2a3446; background:#151b25}
+.q-opt:disabled:hover,.q-opt:disabled:active{border-color:#2a3446; background:#151b25}
+/* v16: 내보낸 영상을 바로 공유(카톡·앨범) — 지원하지 않는 기기에서는 숨김 */
+#exportDone .btn{width:100%; justify-content:center}
+#btnShareVideo[hidden]{display:none}
+#btnShareVideo{margin:0 0 8px}
 /* 타임라인 접기/펼치기 — 아이폰에서 자막 편집 공간을 넓히려고 */
 .tl-toggle{
   margin-left:6px; flex:0 0 auto; padding:3px 9px; border-radius:8px; cursor:pointer;
@@ -1106,6 +1124,15 @@ canvas#preview{-webkit-touch-callout:none}
       <p class="export-note" id="exportChooseMeta"></p>
       <p class="export-hint warn" id="exportLongHint" hidden>⏳ 3분이 넘는 영상은 안정적인 저장을 위해 <b>720p</b>로 내보내기를 권해요.</p>
       <p class="export-hint" id="exportWakeHintChoose">😴 내보내는 동안 <b>화면을 켜 두세요</b> — 화면이 꺼지거나 다른 앱으로 나가면 저장이 끊길 수 있어요.</p>
+      <!-- v16: 외부 공개용 영상이면 얼굴 모자이크·동의서 확인을 한 번 더 받는다(기본값 미체크, 저장하지 않음) -->
+      <div class="pub-gate" id="pubGate">
+        <label class="pub-check"><input type="checkbox" id="pubExternal"><span>홈페이지·SNS 등 <b>외부에 올리는</b> 영상이에요</span></label>
+        <div class="pub-sub" id="pubSub" hidden>
+          <label class="pub-check"><input type="checkbox" id="pubMosaic"><span>얼굴 모자이크를 했나요?</span></label>
+          <label class="pub-check"><input type="checkbox" id="pubConsent"><span>동의서에서 외부 공개를 거부한 아이가 나오지 않나요?</span></label>
+          <p class="pub-note" id="pubNote">두 항목을 모두 확인하면 내보낼 수 있어요.</p>
+        </div>
+      </div>
     </div>
     <div id="exportProgress">
       <div class="pbar"><i id="pbar"></i></div>
@@ -1117,6 +1144,7 @@ canvas#preview{-webkit-touch-callout:none}
     <div id="exportDone" hidden>
       <video id="exportVideo" controls playsinline webkit-playsinline></video>
       <p class="export-info" id="exportInfo"></p>
+      <button type="button" class="btn primary" id="btnShareVideo" hidden>📤 카톡·앨범으로 보내기</button>
       <a class="btn primary" id="downloadLink" download>⬇ 파일 다운로드</a>
     </div>
   </div>
@@ -1131,7 +1159,7 @@ canvas#preview{-webkit-touch-callout:none}
   <div class="modal-card help-card">
     <button class="modal-x" id="btnHelpClose" aria-label="닫기">×</button>
     <h2>초곡샬레 선생님 1분 사용법</h2>
-    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v15</span></p>
+    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v16</span></p>
     <ol class="help-steps" id="helpSteps"></ol>
     <div class="help-tipbox">
       <b>자주 쓰는 손동작</b>
@@ -1363,6 +1391,8 @@ let bulkSpeed = 1;        // 편집 탭 '전체 배속' 선택값
 let photoDefault = 3;     // 새 사진 기본 길이(초)
 let lastTextFont = 'default';
 let pendingAppendScroll = false;
+let pendingAppendStart = null;   // v16: 방금 추가한 첫 클립의 시작 시각(초) — 그 클립이 보이는 자리까지만 스크롤한다
+let pendingAppendFromEmpty = false;   // v16: 빈 프로젝트에 처음 사진을 넣은 경우 → 한 화면에 다 보이게 맞춘다
 
 const canvas = $('#preview');
 const ctx = canvas.getContext('2d');
@@ -2415,6 +2445,7 @@ async function addFiles(fileList, opts) {
   const files = Array.from(fileList || []);
   if (!files.length) return null;
   let added = 0, audioAdded = 0, overlayAdded = 0, failed = 0, heicFailed = 0;
+  const clipIdxBefore = state.clips.length;   // v16: 이번에 새로 들어온 클립이 몇 번째부터인지
   pushHistory();
   for (const f of files) {
     let asset = null;
@@ -2446,6 +2477,9 @@ async function addFiles(fileList, opts) {
     }
   }
   if (audioAdded && !added && !overlayAdded) { tab = 'music'; }
+  /* v16: 새로 넣은 첫 클립의 시작 시각 — scrollTimelineEnd 가 이 클립이 보이는 자리로만 스크롤한다 */
+  pendingAppendStart = state.clips[clipIdxBefore] ? state.clips[clipIdxBefore].start : null;
+  pendingAppendFromEmpty = clipIdxBefore === 0 && added > 0 && state.clips.length > 0;
   renderAll();
   const parts = [];
   if (added) parts.push(added + '개 클립을 타임라인에 추가');
@@ -3167,6 +3201,7 @@ function loadSample() {
   fitPreview();
   renderAll();
   seekTo(0);
+  resetTimelineScroll();   // v16: 새로 시작할 때는 타임라인 맨 앞부터
   toast('샘플을 불러왔어요. ▶ 를 눌러 확인해 보세요!', 'ok');
 }
 /* ============================================================
@@ -3320,6 +3355,8 @@ function renderTimeline() {
   const ph = $('#playhead');
   ph.style.transform = `translateX(${state.time * zoom}px)`;
   ph.style.height = '100%';
+  /* v16: 클립을 모두 지우면 남은 빈 타임라인에서 맨 앞으로 돌아온다 */
+  if (!state.clips.length) { const sc0 = $('#tlScroll'); if (sc0 && sc0.scrollLeft > 0) sc0.scrollLeft = 0; }
   syncDelTab();   // v11: 고른 것이 있으면 맨 끝 삭제 탭을 붉게 켬
 }
 
@@ -5638,10 +5675,58 @@ function pickImages(mode) {
   try { $('#fileImages').value = ''; } catch (err) {}
   $('#fileImages').click();
 }
+/* v16: 예전에는 사진을 올린 뒤 타임라인을 **오른쪽 빈 여백 끝**까지 밀어 버렸다(scrollWidth 대입). v15에서 마지막 클립을 화면 맨 앞에 정렬하려고 오른쪽 여백을 화면 폭만큼 늘려 둔 탓에,
+   사진 3장을 올리면 눈금은 12초·14초(빈 여백)만 보이고 정작 0~9초 클립은 왼쪽 화면 밖으로 사라졌다.
+   이제는 '방금 넣은 클립'의 시작점이 화면 왼쪽에 오는 자리까지만 움직이고, 클립 끝보다 오른쪽으로는 가지 않는다. */
 function scrollTimelineEnd() {
   if (!pendingAppendScroll) return;
   pendingAppendScroll = false;
-  setTimeout(() => { const sc = $('#tlScroll'); if (sc) sc.scrollLeft = sc.scrollWidth; }, 60);
+  const startAt = pendingAppendStart;
+  const fromEmpty = pendingAppendFromEmpty;
+  pendingAppendStart = null;
+  pendingAppendFromEmpty = false;
+  if (startAt == null) return;          // 음악만 추가했거나 얹은 이미지뿐이면 타임라인을 끌고 다니지 않는다
+  /* v16: 빈 프로젝트에 처음 사진을 넣었을 때는 방금 넣은 것들이 한눈에 다 보이게 확대를 맞춘다.
+     (3장을 넣으면 기본 확대값에서는 1장 남짓만 보여 '안 들어간 것처럼' 느껴졌다) */
+  if (fromEmpty) { setTimeout(fitTimelineForNewClips, 60); return; }
+  setTimeout(() => {
+    const sc = $('#tlScroll');
+    if (!sc) return;
+    const want = clamp(startAt * state.zoom, 0, tlAutoScrollMax());
+    if (Math.abs(sc.scrollLeft - want) < 2) return;
+    try { sc.scrollTo({ left: want, behavior: 'smooth' }); } catch (err) { sc.scrollLeft = want; }
+  }, 60);
+}
+/* v16: 새로 시작한 프로젝트의 길이가 화면보다 길면 한 화면에 다 들어오게 확대를 맞추고 맨 앞으로.
+   · 더 확대하지는 않는다(최대 기본값 80) — 사진 한 장이 화면을 가득 채우지 않게 */
+function fitTimelineForNewClips() {
+  const sc = $('#tlScroll');
+  if (!sc) return;
+  const total = Math.max(totalDuration(), 0.5);
+  const scW = sc.clientWidth || 700;
+  const z = Math.round(clamp((scW - 70) / total, 4, 80) * 10) / 10;
+  if (Math.abs(z - state.zoom) > 0.05) {
+    state.zoom = z;
+    const slider = $('#zoom');
+    if (slider) slider.value = String(z);
+    renderTimeline();
+  }
+  sc.scrollLeft = 0;
+}
+/* v16: 자동(사용자가 직접 누르지 않은) 가로 스크롤이 갈 수 있는 오른쪽 한계.
+   · 실제 클립이 끝나는 x(총 길이 × 확대값)보다 오른쪽으로는 가지 않는다
+   · 끝 클립이 화면 오른쪽에 조금(약 56px)은 남아 보이게 해 '끝까지 왔다'를 알 수 있게 한다
+   · v15의 클립 톡 정렬은 이 한계를 쓰지 않는다(마지막 클립을 맨 앞까지 데려오려면 오른쪽 여백이 필요하다) */
+function tlAutoScrollMax() {
+  const sc = $('#tlScroll');
+  if (!sc) return 0;
+  const grip = Math.min(56, Math.max(24, sc.clientWidth * 0.2));
+  return Math.max(0, Math.min(sc.scrollWidth - sc.clientWidth, totalDuration() * state.zoom - sc.clientWidth + grip));
+}
+/* v16: 프로젝트를 새로 시작·이어 열 때 타임라인을 맨 앞으로 */
+function resetTimelineScroll() {
+  const sc = $('#tlScroll');
+  if (sc) sc.scrollLeft = 0;
 }
 async function handlePickedFiles(e, opts) {
   const input = e.target;
@@ -5872,6 +5957,7 @@ function openExportChooser() {
   if (ch) ch.hidden = false;
   $('#exportProgress').hidden = true;
   $('#exportDone').hidden = true;
+  resetPubGate();   // v16: 창을 열 때마다 미체크로 시작(체크 내용은 저장하지 않는다)
   const note = $('#exportNote');
   if (note) note.hidden = false;
   $$('#exportModal .q-opt').forEach(b => b.classList.toggle('on', b.dataset.quality === state.quality));
@@ -5891,6 +5977,81 @@ function openExportChooser() {
 function closeExportModal() {
   if (exporting) { cancelExport(); return; }
   $('#exportModal').hidden = true;
+}
+
+/* ---------------- v16: 외부 공개용 확인창 ----------------
+   홈페이지·SNS 등 외부에 올리는 영상이면 "얼굴 모자이크를 했나요?" "동의서에서 외부 공개를 거부한
+   아이가 나오지 않나요?" 두 항목을 더 확인해야 내보낼 수 있다. 체크하지 않으면 지금과 같이 바로 내보내기.
+   체크 내용은 어디에도 저장·기록하지 않는다(개인정보 남기지 않음). */
+function pubGateState() {
+  const ext = !!($('#pubExternal') && $('#pubExternal').checked);
+  const mosaic = !!($('#pubMosaic') && $('#pubMosaic').checked);
+  const consent = !!($('#pubConsent') && $('#pubConsent').checked);
+  return { ext, mosaic, consent, ready: !ext || (mosaic && consent) };
+}
+function syncPubGate() {
+  const g = pubGateState();
+  const sub = $('#pubSub');
+  if (sub) sub.hidden = !g.ext;
+  const note = $('#pubNote');
+  if (note) note.hidden = g.ready;
+  /* 내보내기 버튼(화질 선택)은 두 항목을 모두 확인해야 켜진다 */
+  $$('#exportModal .q-opt').forEach(b => { b.disabled = !g.ready; });
+  return g;
+}
+function resetPubGate() {
+  ['#pubExternal', '#pubMosaic', '#pubConsent'].forEach(s => { const el = $(s); if (el) el.checked = false; });
+  syncPubGate();
+}
+function pickExportQuality(q) {
+  const g = syncPubGate();
+  if (!g.ready) {
+    toast('외부에 올리는 영상이에요 — 얼굴 모자이크와 동의서 두 항목을 모두 확인해 주세요.', 'warn');
+    return;
+  }
+  beginExport(q);
+}
+
+/* ---------------- v16: 내보낸 영상 바로 공유(카톡·앨범) ----------------
+   · 완성된 Blob 을 File 로 만들어 navigator.canShare({files}) 가 true 일 때만 버튼을 보여 준다
+   · 버튼을 누른 순간에만 navigator.share 를 부른다(자동 호출은 사용자 동작이 아니라 막힌다)
+   · 공유 창을 닫은 AbortError 는 오류로 취급하지 않는다 */
+let exportFile = null;
+function syncShareButton() {
+  const btn = $('#btnShareVideo');
+  if (!btn) return false;
+  let can = false;
+  try { can = !!(exportFile && navigator.canShare && navigator.canShare({ files: [exportFile] })); } catch (e) { can = false; }
+  btn.hidden = !can;
+  return can;
+}
+function clearExportFile() {
+  exportFile = null;
+  const btn = $('#btnShareVideo');
+  if (btn) btn.hidden = true;
+}
+async function shareExportVideo() {
+  if (!exportFile) { toast('공유할 영상이 없어요. 먼저 내보내 주세요.', 'warn'); return false; }
+  if (typeof navigator.share !== 'function') {
+    toast('이 브라우저는 공유 창을 지원하지 않아요. 파일 다운로드로 저장해 주세요.', 'warn');
+    return false;
+  }
+  const btn = $('#btnShareVideo');
+  if (btn) btn.disabled = true;
+  try {
+    await navigator.share({ files: [exportFile], title: '초곡샬레 영상' });
+    toast('공유 창을 열었어요 — 카톡이나 앨범을 골라 주세요', 'ok');
+    return true;
+  } catch (err) {
+    const name = (err && err.name) || '';
+    if (name === 'AbortError') return false;          // 사용자가 공유 창을 닫음 — 오류 아님
+    if (name === 'NotAllowedError') { toast('공유 창이 막혔어요. 버튼을 다시 눌러 주세요.', 'warn'); return false; }
+    console.warn('공유 실패:', err);
+    toast('공유 창을 열지 못했어요. 파일 다운로드로 저장해 주세요.', 'warn');
+    return false;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 function setExportProgress(p, note) {
   p = clamp(p, 0, 100);
@@ -5963,6 +6124,7 @@ async function beginExport(quality) {
   if (state.playing) setPlaying(false);
   exporting = true; exportCancelled = false;
   pauseAll();
+  clearExportFile();   // v16: 새로 내보내기 전에는 이전 영상 공유 버튼을 숨긴다
   $('#exportModal').hidden = false;
   const ch = $('#exportChoose'); if (ch) ch.hidden = true;
   $('#exportProgress').hidden = false;
@@ -6086,6 +6248,11 @@ async function beginExport(quality) {
   $('#exportDone').hidden = false;
   $('#exportNote').hidden = true;
   setExportProgress(100, '완료');
+  /* v16: 카톡·앨범으로 바로 보낼 수 있게 File 을 만들어 두고, 공유를 지원하는 기기에서만 버튼을 보여 준다 */
+  try {
+    exportFile = new File([blob], fname, { type: blob.type || 'video/mp4' });
+  } catch (e) { exportFile = null; }
+  syncShareButton();
   try { link.click(); } catch (e) { }
   toast('영상 파일을 만들었어요 ⬇', 'ok');
   seekTo(0);
@@ -6443,7 +6610,8 @@ function tlAutoStep() {
       const before = sc.scrollLeft;
       /* 가장자리에 살짝 닿으면 천천히, 더 깊이 밀면 빨라진다(초당 15px~19px 수준) */
       const step = 2.4 + 15 * (u.edgePower || 0);
-      sc.scrollLeft = clamp(before + u.edge * step, 0, Math.max(0, sc.scrollWidth - sc.clientWidth));
+      /* v16: 오른쪽으로 끌어도 빈 여백 끝까지 가지 않고 클립 끝에서 멈춘다 */
+      sc.scrollLeft = clamp(before + u.edge * step, 0, Math.max(0, Math.min(sc.scrollWidth - sc.clientWidth, tlAutoScrollMax())));
       if (Math.abs(sc.scrollLeft - before) > 0.3) {
         tlDragMove(u.lastX, u.lastY);   // 스크롤한 만큼 삽입선·고스트 다시 계산
         /* 스크롤로 놓일 자리가 바뀌므로 ‘n번째로 놓기’ 안내도 같이 갱신 */
@@ -6915,6 +7083,8 @@ async function restoreProject(silent) {
   fitPreview();
   renderAll();
   seekTo(state.time);
+  /* v16: 이어서 열 때 재생헤드가 보이는 자리로 — 빈 여백에 서 있지 않게 */
+  (() => { const sc = $('#tlScroll'); if (sc) sc.scrollLeft = clamp(state.time * state.zoom - 24, 0, tlAutoScrollMax()); })();
   lastSaveAt = data.savedAt || Date.now();
   projectDirty = false;
   updateSaveInfo();
@@ -6936,6 +7106,7 @@ function newProject() {
   layout();
   renderAll();
   seekTo(0);
+  resetTimelineScroll();   // v16
   toast('🆕 새 프로젝트를 시작했어요.', 'ok');
 }
 
@@ -7062,8 +7233,15 @@ function bindV9() {
     modal.addEventListener('click', e => {
       const q = e.target.closest('[data-quality]');
       if (!q) return;
-      beginExport(q.dataset.quality);
+      pickExportQuality(q.dataset.quality);   // v16: 외부 공개용 확인 두 항목을 통과해야 내보낸다
     });
+    /* v16: 외부 공개용 확인창 · 공유 버튼 */
+    ['#pubExternal', '#pubMosaic', '#pubConsent'].forEach(s => {
+      const el = $(s);
+      if (el) el.addEventListener('change', () => syncPubGate());
+    });
+    const shareBtn = $('#btnShareVideo');
+    if (shareBtn) shareBtn.addEventListener('click', () => { shareExportVideo(); });
   }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && projectDirty) saveProject(true);
@@ -8610,7 +8788,9 @@ const HELP_TIPS = [
   '템플릿 탭에서 <b>크리스마스·새해·설날·생일잔치·키즈카페·자존감 대회·졸업여행·즐거운 하루</b>를 누르면 소개화면·엔딩·자막·스티커·BGM이 한 번에 들어가고, 자막은 자막 탭에서 그대로 고칠 수 있어요.',
   '편집을 마치고 <b>✓ 확인</b>을 누르면 선택이 풀리고 타임라인이 크게 펴져요.',
   '사진·클립을 <b>톡 누르면</b> 그 사진이 골라지면서 타임라인이 부드럽게 옆으로 흘러 <b>그 사진이 화면 맨 앞</b>에 딱 오고, 재생헤드·미리보기도 그 장면으로 바뀌어요. 순서를 바꾸려면 <b>손가락으로 끌어</b> 파란 삽입선 자리에 놓거나 편집 탭의 <b>◀ 앞으로 · 뒤로 ▶</b>를 쓰세요. 끌어서 양쪽 끝까지 가면 타임라인이 저절로 따라 흐릅니다.',
-  '앱을 닫아도 <b>자동 임시저장</b>돼서 첫 화면의 <b>이어서 편집하기</b>로 돌아올 수 있어요.'
+  '앱을 닫아도 <b>자동 임시저장</b>돼서 첫 화면의 <b>이어서 편집하기</b>로 돌아올 수 있어요.',
+  '내보내기가 끝나면 <b>📤 카톡·앨범으로 보내기</b> 버튼이 생겨요. 누르면 카톡·앨범·에어드롭으로 바로 보낼 수 있어요 (기기가 지원하지 않으면 <b>파일 다운로드</b>만 보여요).',
+  '홈페이지·SNS에 올릴 영상이면 내보내기 창에서 <b>외부에 올리는 영상이에요</b>를 체크하세요. <b>얼굴 모자이크</b>와 <b>동의서에서 외부 공개를 거부한 아이</b> 두 항목을 확인해야 내보내기가 시작돼요.'
 ];
 function openHelpModal() {
   const md = document.getElementById('helpModal');
@@ -8829,6 +9009,42 @@ function boot() {
       },
       dragEdge: () => (tlDragUi ? { edge: tlDragUi.edge, power: +(tlDragUi.edgePower || 0).toFixed(3), idx: tlDragUi.idx } : null),
       setExporting: v => { exporting = !!v; }
+    },
+    /* ---- v16: 사진·영상을 올린 뒤 타임라인이 오른쪽 빈 여백으로 밀리지 않게 ---- */
+    v16: {
+      autoMax: tlAutoScrollMax,
+      resetScroll: resetTimelineScroll,
+      appendStart: () => pendingAppendStart,
+      contentEndX: () => +(totalDuration() * state.zoom).toFixed(1),
+      scrollInfo: () => {
+        const sc = $('#tlScroll');
+        if (!sc) return null;
+        return {
+          scrollLeft: +sc.scrollLeft.toFixed(1), clientWidth: sc.clientWidth, scrollWidth: sc.scrollWidth,
+          maxScroll: Math.round(sc.scrollWidth - sc.clientWidth), autoMax: Math.round(tlAutoScrollMax()),
+          total: +totalDuration().toFixed(2), zoom: state.zoom
+        };
+      },
+      /* 타임라인 화면에 실제로 보이는 클립별 가로 노출 픽셀 — 0이면 화면 밖 */
+      clipsInView: () => {
+        const sc = $('#tlScroll');
+        if (!sc) return [];
+        const vr = sc.getBoundingClientRect();
+        return state.clips.map(c => {
+          const el = tlClipBlockEl(c.id);
+          if (!el) return { id: c.id, shown: 0 };
+          const r = el.getBoundingClientRect();
+          const l = Math.max(r.left, vr.left), rr = Math.min(r.right, vr.right);
+          return { id: c.id, shown: Math.max(0, Math.round(rr - l)), width: Math.round(r.width), left: Math.round(r.left - vr.left) };
+        });
+      },
+      /* v16: 외부 공개용 확인창 · 내보낸 영상 바로 공유 */
+      pub: { state: pubGateState, sync: syncPubGate, reset: resetPubGate, pick: pickExportQuality },
+      share: {
+        file: () => (exportFile ? { name: exportFile.name, type: exportFile.type, size: exportFile.size } : null),
+        sync: syncShareButton, call: shareExportVideo, clear: clearExportFile,
+        supported: () => !!(navigator.canShare && exportFile && navigator.canShare({ files: [exportFile] }))
+      }
     }
   };
 }
