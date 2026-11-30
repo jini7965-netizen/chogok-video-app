@@ -154,6 +154,40 @@ canvas#preview.dragging{cursor:grabbing}
 .tl-hint{font-size:10.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:42%}
 .zoom{margin-left:auto; display:flex; align-items:center; gap:6px; font-size:10px; color:var(--muted)}
 .zoom input{width:96px; accent-color:var(--accent)}
+/* ---------- v14: 타임라인 '전체 보기' + 새 버전 배너 ---------- */
+.tl-fit{
+  font:inherit; font-size:10px; font-weight:700; letter-spacing:.2px; white-space:nowrap; cursor:pointer;
+  color:var(--txt2); background:#182031; border:1px solid #2b3546; border-radius:999px; padding:4px 9px;
+}
+.tl-fit:hover{border-color:#4a5570; background:#1b2231; color:#fff}
+.tl-fit:active{transform:scale(.96)}
+.update-banner{
+  position:fixed; left:12px; right:12px; top:calc(8px + env(safe-area-inset-top,0px)); z-index:9000;
+  display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:13px;
+  background:linear-gradient(180deg,#2b2244,#1a1530); border:1px solid #6a4cf0;
+  box-shadow:0 14px 34px rgba(0,0,0,.6); color:#f1ecff; font-size:12.5px; line-height:1.35;
+}
+.update-banner[hidden]{display:none}
+.update-banner .ub-txt{flex:1 1 auto; min-width:0}
+.update-banner b{display:block; font-size:13px; font-weight:800}
+.update-banner .ub-sub{display:block; font-size:11px; color:#b8aef0; margin-top:2px}
+.update-banner .ub-btn{
+  flex:0 0 auto; font:inherit; font-weight:800; font-size:12px; cursor:pointer;
+  border:0; border-radius:10px; padding:9px 13px; background:var(--accent); color:#fff;
+  box-shadow:0 4px 12px rgba(106,76,240,.45);
+}
+.update-banner .ub-btn:active{transform:scale(.96)}
+/* v14: 내보내기 안내 문구 */
+.export-hint{
+  display:flex; gap:7px; align-items:flex-start; margin:9px 0 0; padding:9px 11px; border-radius:10px;
+  background:rgba(95,224,192,.09); border:1px solid rgba(95,224,192,.28);
+  font-size:11.5px; line-height:1.5; color:#bfeee3;
+}
+.export-hint[hidden]{display:none}
+.export-hint b{color:#eafff9}
+.export-hint.warn{background:rgba(255,209,102,.10); border-color:rgba(255,209,102,.32); color:#ffe6a8}
+.export-hint.warn b{color:#fff3cf}
+.q-opt.rec{border-color:rgba(255,209,102,.6)}
 /* 타임라인 접기/펼치기 — 아이폰에서 자막 편집 공간을 넓히려고 */
 .tl-toggle{
   margin-left:6px; flex:0 0 auto; padding:3px 9px; border-radius:8px; cursor:pointer;
@@ -1006,7 +1040,8 @@ canvas#preview{-webkit-touch-callout:none}
       <span class="tl-title">타임라인</span>
       <span class="tl-hint" id="hintClip">재생헤드를 옮기고 S 키로 자르세요</span>
       <button class="tl-toggle" id="btnTlToggle" type="button" title="타임라인 접기·펼치기" aria-expanded="true">접기 ▾</button>
-      <div class="zoom"><span>확대</span><input type="range" id="zoom" min="30" max="220" value="80"></div>
+      <button class="tl-fit" id="btnTlFit" type="button" title="영상 전체 길이가 한 화면에 들어오게 맞추기">전체 보기</button>
+      <div class="zoom"><span>확대</span><input type="range" id="zoom" min="4" max="220" value="80"></div>
     </div>
     <div class="tl-main">
       <div class="tl-labels">
@@ -1069,11 +1104,14 @@ canvas#preview{-webkit-touch-callout:none}
         <button type="button" class="q-opt" data-quality="720"><b>720p · 빠른 저장</b><span>용량이 작고 렌더링이 가벼워요</span></button>
       </div>
       <p class="export-note" id="exportChooseMeta"></p>
+      <p class="export-hint warn" id="exportLongHint" hidden>⏳ 3분이 넘는 영상은 안정적인 저장을 위해 <b>720p</b>로 내보내기를 권해요.</p>
+      <p class="export-hint" id="exportWakeHintChoose">😴 내보내는 동안 <b>화면을 켜 두세요</b> — 화면이 꺼지거나 다른 앱으로 나가면 저장이 끊길 수 있어요.</p>
     </div>
     <div id="exportProgress">
       <div class="pbar"><i id="pbar"></i></div>
       <div class="pmeta"><strong id="exportPct">0%</strong><span id="exportFmt">형식 확인 중…</span></div>
       <p class="export-note" id="exportStatus">렌더링 준비 중…</p>
+      <p class="export-hint" id="exportWakeHint" hidden></p>
       <button class="btn ghost" id="btnCancelExport">취소</button>
     </div>
     <div id="exportDone" hidden>
@@ -1082,6 +1120,11 @@ canvas#preview{-webkit-touch-callout:none}
       <a class="btn primary" id="downloadLink" download>⬇ 파일 다운로드</a>
     </div>
   </div>
+</div>
+
+<div class="update-banner" id="updateBanner" hidden>
+  <div class="ub-txt"><b>새 버전이 있어요</b><span class="ub-sub">다시 열면 최신 편집기로 바뀌어요</span></div>
+  <button type="button" class="ub-btn" id="btnUpdateNow">다시 열기</button>
 </div>
 
 <div class="modal" id="helpModal" hidden>
@@ -3167,6 +3210,20 @@ function renderRuler(total, zoom) {
   }
   $('#ruler').innerHTML = ticks;
 }
+/* v14: 타임라인 전체 보기 — 지금 만든 영상의 전체 길이가 한 화면에 들어오게 줌을 맞추고 맨 앞으로 돌린다 */
+function fitTimeline(showToast) {
+  const total = Math.max(totalDuration(), 0.5);
+  const sc = $('#tlScroll');
+  const scW = (sc && sc.clientWidth) || 700;
+  const z = clamp((scW - 70) / total, 4, 220);
+  state.zoom = Math.round(z * 10) / 10;
+  const slider = $('#zoom');
+  if (slider) slider.value = String(state.zoom);
+  renderTimeline();
+  if (sc) sc.scrollLeft = 0;
+  if (showToast) toast('🔍 전체 보기 — ' + fmtTime(total) + ' 영상이 한눈에 들어와요', 'ok');
+}
+
 function renderTimeline() {
   layout();
   const zoom = state.zoom;
@@ -5056,12 +5113,43 @@ function phTapThrough(clientX, clientY) {
   else if (au && au.dataset.id) selectAudio(au.dataset.id);
 }
 
+/* v14: 클립을 톡 눌러 재생헤드가 그 자리로 오면, 바로 이어서 같은 자리를 눌렀을 때
+   재생헤드 히트박스가 손가락을 가로채지 않고 아래 클립에 양보한다(1.6초).
+   그래야 '톡 눌러 미리보기 → 그 사진을 그대로 끌어 순서 바꾸기'가 한 동작으로 이어진다. */
+let phGrace = null;
+function phGraceActive(x, y) {
+  return !!phGrace && Date.now() < phGrace.until && Math.hypot(x - phGrace.x, y - phGrace.y) < 20;
+}
+function phGraceClear() { phGrace = null; }
+
 tlContent.addEventListener('pointerdown', e => {
   if (exporting) return;
   /* v13: 이미 사진·클립을 끌고 있는 중이면 새로 들어오는 터치는 무시한다
      (끄는 손가락이 지나가며 클립의 🗑 버튼을 스쳐도 삭제되지 않게) */
   if (tlDrag || tlDragUi) { e.preventDefault(); return; }
-  if (e.target.closest('#playhead')) { e.preventDefault(); phStartScrub(e); return; }
+  if (e.target.closest('#playhead')) {
+    e.preventDefault();
+    /* v14: 방금 톡 눌러 재생헤드가 놓인 바로 그 자리라면, 아래에 있던 클립을 잡는다 */
+    if (phGraceActive(e.clientX, e.clientY)) {
+      phGraceClear();
+      const phP = $('#playhead');
+      if (phP) phP.classList.add('tap-through');
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      if (phP) phP.classList.remove('tap-through');
+      const clu = under && under.closest('.clip-block');
+      const cu = clu && clu.dataset.id ? clipById(clu.dataset.id) : null;
+      if (cu) {
+        const gx = e.clientX - tlContent.getBoundingClientRect().left;
+        selectClip(cu.id);
+        tlDrag = { kind: 'clip', c: cu, x: gx, tapX: gx, moved: false, snap: snapshot() };
+        e.preventDefault();
+        return;
+      }
+    }
+    phGraceClear();
+    phStartScrub(e);
+    return;
+  }
   const rect = tlContent.getBoundingClientRect();
   const x = e.clientX - rect.left;
   const ovEl = e.target.closest('.ov-block');
@@ -5133,7 +5221,7 @@ tlContent.addEventListener('pointerdown', e => {
       selectClip(c.id);
       /* v13: 사진·클립 본체는 '꾹 누르기 삭제' 없이 오직 끌어서 순서 바꾸기 —
          삭제는 클립 오른쪽 🗑 버튼이나 하단 맨 끝 🗑 삭제 탭으로 한다(드래그와 절대 겹치지 않게). */
-      tlDrag = { kind: 'clip', c, x, moved: false, snap: snapshot() };
+      tlDrag = { kind: 'clip', c, x, tapX: x, moved: false, snap: snapshot() };
       e.preventDefault();
     }
   } else {
@@ -5141,6 +5229,44 @@ tlContent.addEventListener('pointerdown', e => {
     tlDrag = { kind: 'seek' };
   }
 });
+/* v14: 타임라인을 두 손가락으로 옆으로 밀어 보기 (Pointer Events — 앱 전체와 같은 방식)
+   · 두 번째 손가락이 닿으면 그 순간 잡고 있던 한 손가락 드래그(재생헤드·클립)는 버리고 가로로만 민다
+   · 빈 곳 한 손가락 끌기는 지금처럼 재생헤드 이동 그대로 */
+const tlPtrs = new Map();
+let tlPan = null;
+function tlPanAvgX() {
+  let s = 0, n = 0;
+  tlPtrs.forEach(p => { s += p.x; n++; });
+  return n ? s / n : 0;
+}
+tlContent.addEventListener('pointerdown', e => {
+  if (exporting || e.pointerType === 'mouse') return;
+  tlPtrs.set(e.pointerId, { x: e.clientX });
+  if (tlPtrs.size < 2) return;
+  /* 첫 손가락이 이미 잡은 드래그는 버린다 — 두 손가락 밀기와 섞이지 않게 */
+  if (tlDrag) { if (tlDrag.kind === 'scrub') phStopScrub(); tlDrag = null; renderTimeline(); }
+  lpCancel(); tlDragEnd();
+  document.body.classList.remove('trm-dragging');
+  const sc = $('#tlScroll');
+  tlPan = { x: tlPanAvgX(), left: sc ? sc.scrollLeft : 0 };
+  e.preventDefault();
+}, true);
+window.addEventListener('pointermove', e => {
+  if (!tlPtrs.has(e.pointerId)) return;
+  tlPtrs.set(e.pointerId, { x: e.clientX });
+  if (!tlPan || tlPtrs.size < 2) return;
+  const sc = $('#tlScroll');
+  if (!sc) return;
+  sc.scrollLeft = clamp(tlPan.left - (tlPanAvgX() - tlPan.x), 0, Math.max(0, sc.scrollWidth - sc.clientWidth));
+}, true);
+function tlPanEnd(e) {
+  if (!tlPtrs.has(e.pointerId)) return;
+  tlPtrs.delete(e.pointerId);
+  if (tlPtrs.size < 2) tlPan = null;
+}
+window.addEventListener('pointerup', tlPanEnd, true);
+window.addEventListener('pointercancel', tlPanEnd, true);
+
 window.addEventListener('pointermove', e => {
   if (lpPress && (Math.abs(e.clientX - lpPress.x) > LP_TOL || Math.abs(e.clientY - lpPress.y) > LP_TOL)) lpCancel();
   if (!tlDrag) return;
@@ -5245,6 +5371,7 @@ window.addEventListener('pointerup', e => {
   document.body.classList.remove('trm-dragging');
   const dragKind = tlDrag.kind, dragMoved = tlDrag.moved;
   const dragOv = tlDrag.ov || null, dragAu = tlDrag.a || null, dragClip = tlDrag.c || null;
+  const dragTapX = tlDrag.tapX;   // v14: 톡 누른 x (끌지 않았을 때 그 자리로 이동)
   let clipMoved = false;
   /* v13: 끌어서 떠 있는 클립을 손 뗀 자리에 내려놓는다 */
   if (dragKind === 'clip' && tlDragUi && dragClip) {
@@ -5262,6 +5389,13 @@ window.addEventListener('pointerup', e => {
     updateHistoryButtons();
   }
   tlDrag = null;
+  /* v14: 사진·영상 클립을 끌지 않고 톡 누르면, 누른 그 자리로 재생 헤드와 미리보기가 바로 이동한다
+     (끌어서 순서를 바꾼 경우에는 dragMoved 가 true 라 이동하지 않는다) */
+  if (dragKind === 'clip' && !dragMoved && dragClip && dragTapX != null && state.clips.indexOf(dragClip) >= 0) {
+    const tapT = clamp(dragTapX / state.zoom, dragClip.start, Math.max(dragClip.start, dragClip.start + dragClip.duration - 0.02));
+    seekTo(tapT, true);
+    phGrace = { x: e.clientX, y: e.clientY, until: Date.now() + 1600 };
+  }
   if ((dragKind === 'audio' || dragKind === 'autrim') && state.playing) { stopAllMusic(); syncMusic(state.time); }   // 음악 블록을 옮겼거나 길이를 바꿨으면 새 구간으로
   renderTimeline();
   if (dragMoved && dragKind === 'ovtrim' && dragOv) toast(trimTipText('ov', dragOv), 'ok');
@@ -5577,6 +5711,9 @@ function bindCommon() {
     state.zoom = parseFloat(e.target.value) || 80;
     renderTimeline();
   });
+  /* v14: '전체 보기' — 타임라인 전체 길이를 한 화면에 */
+  const fitBtn = $('#btnTlFit');
+  if (fitBtn) fitBtn.addEventListener('click', () => fitTimeline(true));
   document.addEventListener('fullscreenchange', () => setTimeout(fitPreview, 80));
 }
 function toggleFullscreen() {
@@ -5657,6 +5794,38 @@ function mimeLabel(mime) {
   if (mime.includes('vp8')) return 'WebM · VP8';
   return 'WebM';
 }
+/* v14: 내보내는 동안 화면이 꺼지지 않게 — 지원하지 않거나 거부된 기기는 조용히 넘어가고 안내만 한다 */
+let wakeLock = null;
+async function acquireWakeLock() {
+  try {
+    if (!navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') return false;
+    if (wakeLock) return true;
+    wakeLock = await navigator.wakeLock.request('screen');
+    if (wakeLock && wakeLock.addEventListener) {
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+    return !!wakeLock;
+  } catch (e) { wakeLock = null; return false; }
+}
+function releaseWakeLock() {
+  try { if (wakeLock && wakeLock.release) wakeLock.release(); } catch (e) { }
+  wakeLock = null;
+}
+function syncExportWakeHint(ok) {
+  const el = $('#exportWakeHint');
+  if (!el) return;
+  el.innerHTML = ok
+    ? '😴 내보내는 동안 <b>화면 꺼짐 방지를 켜 두었어요</b> — 그래도 화면을 끄거나 다른 앱으로 나가면 저장이 끊길 수 있어요.'
+    : '😴 내보내는 동안 <b>화면을 켜 두세요</b> — 화면이 꺼지거나 다른 앱으로 나가면 저장이 끊길 수 있어요.';
+  el.hidden = false;
+}
+/* 화면을 껐다 켜거나 다른 앱에서 돌아오면 브라우저가 Wake Lock 을 풀어 버리므로 다시 잡는다 */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && exporting && !wakeLock) {
+    acquireWakeLock().then(ok => { if (ok) syncExportWakeHint(true); });
+  }
+});
+
 function openExportChooser() {
   $('#exportModal').hidden = false;
   const ch = $('#exportChoose');
@@ -5671,6 +5840,13 @@ function openExportChooser() {
     const d = exportDims();
     meta.textContent = `${RATIOS[state.ratio].label} · ${d.w}×${d.h} · ${fmtTime(totalDuration())} · ${pickMimeLabel()}`;
   }
+  /* v14: 3분이 넘는 긴 영상은 안정적인 저장을 위해 720p를 권한다(화질 선택 UI는 그대로 두고 안내만) */
+  const long = totalDuration() > 180;
+  const lh = $('#exportLongHint');
+  if (lh) lh.hidden = !long;
+  $$('#exportModal .q-opt').forEach(b => b.classList.toggle('rec', !!long && b.dataset.quality === '720'));
+  const wh = $('#exportWakeHint');
+  if (wh) { wh.hidden = true; wh.textContent = ''; }
 }
 function closeExportModal() {
   if (exporting) { cancelExport(); return; }
@@ -5756,6 +5932,8 @@ async function beginExport(quality) {
   $('#exportFmt').textContent = '형식 확인 중…';
   $('#exportStatus').textContent = '렌더링 준비 중…';
   $('#exportNote').hidden = true;
+  /* v14: 내보내는 동안 화면이 꺼지지 않게 잡아 두고, 지원하지 않으면 안내 문구만 보여 준다 */
+  syncExportWakeHint(await acquireWakeLock());
 
   // 자막 글자체가 준비된 뒤에 찍어야 영상 속 글씨가 미리보기와 같아진다 (오프라인이면 최대 1.5초만 기다림)
   if (document.fonts && document.fonts.load) {
@@ -5785,7 +5963,7 @@ async function beginExport(quality) {
     rec = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: bitrate, audioBitsPerSecond: 128000 }, mime ? { mimeType: mime } : {}));
   } catch (err) {
     try { rec = new MediaRecorder(stream); } catch (e2) {
-      exporting = false;
+      exporting = false; releaseWakeLock();
       toast('녹화를 시작할 수 없어요. 다른 브라우저에서 시도해 주세요.', 'warn');
       $('#exportModal').hidden = true;
       return;
@@ -5798,10 +5976,10 @@ async function beginExport(quality) {
   $('#exportFmt').textContent = mimeLabel(mime);
   setExportProgress(0, '미디어 준비 중…');
   await prepareForExport();
-  if (exportCancelled) { exporting = false; $('#exportModal').hidden = true; toast('내보내기를 취소했어요'); return; }
+  if (exportCancelled) { exporting = false; releaseWakeLock(); $('#exportModal').hidden = true; toast('내보내기를 취소했어요'); return; }
 
   try { rec.start(250); } catch (e) {
-    exporting = false;
+    exporting = false; releaseWakeLock();
     toast('녹화를 시작하지 못했어요.', 'warn');
     $('#exportModal').hidden = true;
     return;
@@ -5837,6 +6015,7 @@ async function beginExport(quality) {
   try { rec.stop(); } catch (e) { }
   await stopped;
   exporting = false;
+  releaseWakeLock();
   try { if (audioBus && exportBusDest) audioBus.disconnect(exportBusDest); } catch (e) { }
 
   if (!finished || exportCancelled) {
@@ -8555,16 +8734,88 @@ function boot() {
       target: selectedTargetInfo, del: deleteTabHit, sync: syncDelTab,
       lp: { ms: LP_MS, tol: LP_TOL, active: () => !!lpPress, cancel: lpCancel },
       tplBusy: () => tplBusy
+    },
+    /* ---- v14: 클립 톡 이동 · 전체 보기 · 두 손가락 밀기 · 화면 꺼짐 방지 · 새 버전 배너 ---- */
+    v14: {
+      tap: { dragTapX: () => (tlDrag ? (tlDrag.tapX == null ? null : tlDrag.tapX) : null) },
+      seekNow: t => seekTo(t, true),
+      fit: fitTimeline,
+      zoom: () => state.zoom,
+      zoomInput: () => { const s = $('#zoom'); return s ? { min: +s.min, max: +s.max, value: +s.value } : null; },
+      panActive: () => !!tlPan,
+      scrollLeft: () => $('#tlScroll').scrollLeft,
+      wake: {
+        supported: () => !!(navigator.wakeLock && navigator.wakeLock.request),
+        held: () => !!wakeLock, request: acquireWakeLock, release: releaseWakeLock,
+        hintSync: ok => syncExportWakeHint(ok),
+        hint: () => { const el = $('#exportWakeHint'); return { hidden: !el || el.hidden, text: el ? el.textContent.trim() : '' }; }
+      },
+      longHint: () => {
+        const el = $('#exportLongHint');
+        const q720 = document.querySelector('#exportModal .q-opt[data-quality="720"]');
+        return { hidden: !el || el.hidden, text: el ? el.textContent.replace(/\s+/g, ' ').trim() : '', rec720: !!(q720 && q720.classList.contains('rec')) };
+      },
+      banner: {
+        show: () => showUpdateBanner(),
+        hidden: () => { const b = document.getElementById('updateBanner'); return !b || b.hidden; },
+        text: () => { const b = document.getElementById('updateBanner'); return b ? b.textContent.replace(/\s+/g, ' ').trim() : ''; }
+      }
     }
   };
 }
 boot();
 </script>
 <script>
+/* ---------- v14: 새 버전 알림 배너 ----------
+   서비스워커가 새 버전을 설치·대기하거나 이 화면을 넘겨받으면 위쪽에 '새 버전이 있어요 · 다시 열기'를 띄운다.
+   '다시 열기'를 누르면 대기 중인 서비스워커에 SKIP_WAITING 을 보내고 화면을 새로 연다. */
+let swRegistration = null;
+let swReloading = false;
+function showUpdateBanner() {
+  const b = document.getElementById('updateBanner');
+  if (b) b.hidden = false;
+}
+function hideUpdateBanner() {
+  const b = document.getElementById('updateBanner');
+  if (b) b.hidden = true;
+}
+function applyUpdateNow() {
+  hideUpdateBanner();
+  swReloading = true;
+  try {
+    if (swRegistration && swRegistration.waiting) swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+  } catch (e) { }
+  setTimeout(() => { location.reload(); }, 120);
+}
+(function bindUpdateBanner() {
+  const btn = document.getElementById('btnUpdateNow');
+  if (btn) btn.addEventListener('click', applyUpdateNow);
+})();
 /* PWA: 오프라인 캐시 (GitHub Pages / https 에서만 동작, file:// 에서는 건너뜀) */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+    navigator.serviceWorker.register('sw.js', { scope: './' }).then(reg => {
+      swRegistration = reg;
+      /* 이미 새 버전이 받아져 대기 중이면 바로 알린다 */
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner();
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner();
+        });
+      });
+    }).catch(() => { });
+    /* 새 서비스워커가 이 화면을 넘겨받은 순간 — 첫 설치(컨트롤러 없음)일 때는 배너를 띄우지 않는다 */
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swReloading || !hadController) return;
+      showUpdateBanner();
+    });
+    navigator.serviceWorker.addEventListener('message', e => {
+      const d = e.data || {};
+      if (d.type === 'SW_UPDATED' && hadController && !swReloading) showUpdateBanner();
+    });
   });
 }
 /* iOS 홈 화면 앱으로 실행 중이면 상태바 영역까지 사용 */
