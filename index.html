@@ -1393,6 +1393,12 @@ let lastTextFont = 'default';
 let pendingAppendScroll = false;
 let pendingAppendStart = null;   // v16: 방금 추가한 첫 클립의 시작 시각(초) — 그 클립이 보이는 자리까지만 스크롤한다
 let pendingAppendFromEmpty = false;   // v16: 빈 프로젝트에 처음 사진을 넣은 경우 → 한 화면에 다 보이게 맞춘다
+/* v16: 사진창을 열 때마다 ‘이번에 넣을 것’을 기준으로 다시 잡는다(예전 값이 남아 있으면 엉뚝한 자리로 스크롤된다) */
+function markPendingAppend() {
+  pendingAppendScroll = true;
+  pendingAppendStart = null;
+  pendingAppendFromEmpty = false;
+}
 
 const canvas = $('#preview');
 const ctx = canvas.getContext('2d');
@@ -4825,7 +4831,7 @@ toolsPanel.addEventListener('click', e => {
   if (act === 'pickMedia') $('#fileMedia').click();
   else if (act === 'bgmPreview') previewBgm(b.dataset.bgm, b);
   else if (act === 'bgmAdd') addBgmPreset(b.dataset.bgm, b);
-  else if (act === 'pickImages') { pendingAppendScroll = true; pickImages('clip'); }
+  else if (act === 'pickImages') { markPendingAppend(); pickImages('clip'); }
   else if (act === 'pickImagesOverlay') pickImages('overlay');
   else if (act === 'pickAudio') $('#fileAudio').click();
   else if (act === 'extractVideoAudio') { try { $('#fileVideoAudio').value = ''; } catch (err) { } $('#fileVideoAudio').click(); }
@@ -5776,7 +5782,7 @@ if (addMenu) {
     if (!b) return;
     closeAddMenu();
     const which = b.dataset.pick;
-    pendingAppendScroll = true;
+    markPendingAppend();
     if (which === 'images') pickImages('clip');
     else if (which === 'media') { try { $('#fileMedia').value = ''; } catch (err) {} $('#fileMedia').click(); }
   });
