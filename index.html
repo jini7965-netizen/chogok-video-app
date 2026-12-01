@@ -7246,6 +7246,7 @@ async function saveProject(auto) {
   if (exporting) return false;
   const data = projectData();
   if (!data.clips.length && !data.overlays.length && !data.audios.length) {
+    projectDirty = false;          /* v18: 저장할 것이 없으면 '저장 중…'에 머물지 않는다 */
     updateSaveInfo();
     return false;
   }
