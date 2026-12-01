@@ -21,6 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cute+Font&family=Do+Hyeon&family=Dongle:wght@400;700&family=Gaegu:wght@400;700&family=Gamja+Flower&family=Hi+Melody&family=Jua&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;700;900&display=swap">
 <style>
+
 /* ============================================================
    초곡샬레 영상편집기 — 독자 다크 스튜디오 UI
    (상단 미리보기 → 재생 바 → 멀티트랙 타임라인 → 하단 기능 탭)
@@ -999,6 +1000,65 @@ canvas#preview{-webkit-touch-callout:none}
 @media (display-mode:standalone){
   body{overflow:hidden}
 }
+
+/* ---------- v18: 최근 작업 목록 ----------
+   첫 화면(빈 미리보기)과 편집 탭에서 여는 목록 창. 아이폰 390px 폭에서도
+   썸네일·제목·정보가 한 줄에 들어오고, 이름 바꾸기·삭제 버튼은 오른쪽에 모은다. */
+.empty-hint .recent-btn{
+  display:inline-flex; align-items:center; gap:6px;
+  border-color:#3f6b5e; background:rgba(63,180,140,.16); color:#dff6ee;
+}
+.empty-hint .recent-btn em{font-style:normal; font-size:10px; color:#8fd3bb}
+.recent-card{width:min(520px,100%)}
+.recent-sub{font-size:11px; color:#8b95a9; margin:2px 0 10px; line-height:1.6}
+.recent-list{display:flex; flex-direction:column; gap:7px; max-height:min(54vh,400px); overflow:auto; padding-right:2px}
+.recent-empty{
+  font-size:11.5px; color:#8b95a9; line-height:1.8; text-align:center;
+  padding:18px 12px; border:1px dashed #2b3549; border-radius:12px; background:rgba(255,255,255,.02);
+}
+.recent-empty b{color:#c8d2e6}
+.recent-row{
+  display:flex; align-items:center; gap:8px; padding:7px;
+  border:1px solid #263146; border-radius:12px; background:#141a25;
+}
+.recent-row.cur{border-color:#5f7bd6; background:rgba(95,123,214,.13)}
+.recent-row.editing{border-color:#8b6cff; background:rgba(139,108,255,.1)}
+.recent-open{
+  display:flex; align-items:center; gap:9px; flex:1 1 auto; min-width:0;
+  background:transparent; border:0; padding:0; margin:0; color:inherit;
+  font:inherit; text-align:left; cursor:pointer;
+}
+.recent-thumb{
+  width:42px; height:74px; flex:0 0 auto; border-radius:8px;
+  border:1px solid #2b3549; background:#0b0f16 center/cover no-repeat;
+  display:flex; align-items:center; justify-content:center; font-size:17px; color:#5a6478;
+}
+.recent-thumb.none{background:linear-gradient(160deg,#1a2231,#111620)}
+.recent-body{display:flex; flex-direction:column; gap:3px; min-width:0; flex:1 1 auto}
+.recent-title{
+  font-size:12.5px; font-weight:800; color:#eef2fa; line-height:1.35;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.recent-meta{
+  font-size:10.5px; color:#8b95a9; line-height:1.4;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.recent-meta b{color:#9fb0d8; font-weight:700}
+.recent-acts{display:flex; flex-direction:column; gap:5px; flex:0 0 auto}
+.recent-acts.row{flex-direction:row; gap:6px}
+.pill.mini{padding:4px 8px; font-size:10px; border-radius:8px}
+.recent-input{
+  width:100%; box-sizing:border-box; padding:7px 9px; border-radius:8px;
+  border:1px solid #8b6cff; background:#0b0f16; color:#fff;
+  font:600 12.5px/1.3 inherit; outline:none;
+}
+.recent-foot{display:flex; align-items:center; gap:8px; margin-top:12px; flex-wrap:wrap}
+.recent-note{font-size:10.5px; color:#7d879a; margin:9px 0 0; line-height:1.6}
+@media (max-width:420px){
+  .recent-thumb{width:36px; height:64px}
+  .recent-title{font-size:12px}
+  .recent-acts .pill.mini{padding:4px 6px; font-size:9.5px}
+}
 </style>
 </head>
 <body>
@@ -1033,6 +1093,7 @@ canvas#preview{-webkit-touch-callout:none}
             <button class="btn primary sm" id="btnSample2">샘플 클립으로 체험하기</button>
           </div>
           <button class="btn sm resume-btn" id="btnResume" hidden>📂 이어서 편집하기 <em id="resumeMeta"></em></button>
+          <button class="btn sm resume-btn recent-btn" id="btnRecent" title="최근에 만든 작업 목록 — 이어서 편집·이름 바꾸기·삭제">🗂 최근 작업 <em id="recentHintMeta"></em></button>
         </div>
       </div>
     </div>
@@ -1112,6 +1173,20 @@ canvas#preview{-webkit-touch-callout:none}
   <button type="button" data-pick="media"><span>🎬</span><b>영상·사진</b><i>영상도 함께 고르기</i></button>
 </div>
 
+<div class="modal" id="recentModal" hidden>
+  <div class="modal-card recent-card">
+    <button class="modal-x" data-recent-close aria-label="닫기">×</button>
+    <h2>🗂 최근 작업</h2>
+    <p class="recent-sub" id="recentSub">최근 작업은 이 기기에만 보관돼요 — 앱을 닫아도 다시 열 수 있어요</p>
+    <div class="recent-list" id="recentList"></div>
+    <div class="recent-foot">
+      <button type="button" class="btn primary sm" data-recent-new="1" title="지금 편집 중인 작업을 최근 작업 목록에 저장합니다">＋ 새 프로젝트 저장</button>
+      <button type="button" class="btn ghost sm" data-recent-close>닫기</button>
+    </div>
+    <p class="recent-note">썸네일을 누르면 그 작업을 이어서 편집하고, <b>✏️ 이름</b>으로 제목을 바꾸거나 <b>🗑 삭제</b>로 목록에서 지울 수 있어요. 최대 10개까지 쌓여요.</p>
+  </div>
+</div>
+
 <div class="modal" id="exportModal" hidden>
   <div class="modal-card">
     <button class="modal-x" id="btnCloseModal" aria-label="닫기">×</button>
@@ -1160,7 +1235,7 @@ canvas#preview{-webkit-touch-callout:none}
   <div class="modal-card help-card">
     <button class="modal-x" id="btnHelpClose" aria-label="닫기">×</button>
     <h2>초곡샬레 선생님 1분 사용법</h2>
-    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v17</span></p>
+    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v18</span></p>
     <ol class="help-steps" id="helpSteps"></ol>
     <div class="help-tipbox">
       <b>자주 쓰는 손동작</b>
@@ -3835,6 +3910,7 @@ function editPanelHTML() {
     <div class="tool-row">
       <span class="tool-label">프로젝트</span>
       <button class="pill" data-act="saveProject" title="지금 편집 상태를 이 기기에 저장합니다 (자동 저장도 켜져 있어요)">${ico('save')}지금 저장</button>
+      <button class="pill primary" data-act="recentProjects" title="최근에 만든 작업 목록 — 이어서 편집·이름 바꾸기·삭제">🗂 최근 작업 <b id="recentCount">${(recentProjects || []).length}</b></button>
       <button class="pill" data-act="resumeProject" title="이 기기에 저장된 마지막 작업을 이어서 편집합니다">${ico('open')}이어서 편집</button>
       <button class="pill warn" data-act="newProject" title="타임라인을 비우고 새로 시작합니다">${ico('new')}새로 시작</button>
       <button class="pill" data-act="exportProjectFile" title="지금 편집 구성을 가벼운 설정 파일(.json)로 저장합니다 — 원본 사진·영상은 들어가지 않아요">⬇ 프로젝트 파일</button>
@@ -5080,6 +5156,7 @@ toolsPanel.addEventListener('click', e => {
   else if (act === 'quality') { state.quality = b.dataset.q === '720' ? '720' : '1080'; renderRight(); markDirty(); toast(state.quality === '720' ? '내보내기 화질 — 720p 빠른 저장' : '내보내기 화질 — 1080p 고화질', 'ok'); }
   else if (act === 'wmToggle') toggleWatermark();
   else if (act === 'saveProject') saveProject(false);
+  else if (act === 'recentProjects') openRecentModal();
   else if (act === 'resumeProject') restoreProject();
   else if (act === 'newProject') newProject();
   else if (act === 'voiceRecord') toggleVoiceRecord();
@@ -7037,9 +7114,13 @@ async function _applyTemplate(key, btn) {
    타임라인·자막·모자이크·스티커·음악·색감·워터마크를 이 기기에 저장하고
    원본 미디어 파일(Blob)은 IndexedDB에 따로 보관한다. 앱을 닫았다 열어도 이어서 편집 가능. */
 const PDB_NAME = 'chogok-video-project';
-const PDB_VER = 1;
+const PDB_VER = 2;               /* v18: projects(최근 작업 목록) 스토어 추가 — 기존 meta·media 는 그대로 */
+const RECENT_MAX = 10;           /* 최근 작업 목록은 최대 10개 */
 let pdbPromise = null;
 let lastSaveAt = 0, projectDirty = false, saveTimer = null;
+let currentProjectId = null;     /* v18: 지금 편집 중인 작업의 목록 id (없으면 다음 저장 때 새 항목) */
+let resumeProjectId = null;      /* v18: '이어서 편집하기'가 가리키는 목록 id (앱을 새로 열면 편집 화면은 비어 있다) */
+let recentProjects = [];         /* v18: 최근 작업 목록 메모리 캐시(최신순) */
 const storedMediaIds = new Set();
 function openProjectDB() {
   if (pdbPromise) return pdbPromise;
@@ -7051,7 +7132,10 @@ function openProjectDB() {
       const db = req.result;
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
       if (!db.objectStoreNames.contains('media')) db.createObjectStore('media');
+      if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects');
     };
+    /* 다른 탭이 예전 버전으로 열려 있으면 새 스토어를 만들 수 없다 — 그때는 목록 없이 계속 쓴다 */
+    req.onblocked = () => reject(new Error('idb-blocked'));
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error || new Error('idb-open-failed'));
   }).catch(err => { console.warn('프로젝트 저장소를 열지 못했어요:', err); return null; });
@@ -7094,6 +7178,18 @@ function idbAll(store) {
         else res(out);
       };
       rq.onerror = () => rej(rq.error);
+    });
+  });
+}
+function idbDel(store, key) {
+  return openProjectDB().then(db => {
+    if (!db) throw new Error('no-db');
+    return new Promise((res, rej) => {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).delete(key);
+      tx.oncomplete = () => res(true);
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error || new Error('idb-abort'));
     });
   });
 }
@@ -7162,6 +7258,7 @@ async function saveProject(auto) {
       storedMediaIds.add(id);
     }
     await idbPut('meta', 'current', data);
+    await upsertRecentFromCurrent(data);      /* v18: 최근 작업 목록에도 함께 최신화 */
     lastSaveAt = data.savedAt;
     projectDirty = false;
     updateSaveInfo();
@@ -7196,7 +7293,7 @@ async function restoreProject(silent) {
     try { go = window.confirm('지금 편집 중인 내용을 저장된 작업으로 바꿀까요? (지금 내용은 사라져요)'); } catch (e) { go = true; }
     if (!go) return false;
   }
-  return applyProjectData(data, {});
+  return applyProjectData(data, { projectId: currentProjectId || resumeProjectId });   /* v18: 같은 목록 항목을 이어서 쓴다 */
 }
 /* v17: 저장된 작업(IndexedDB)과 프로젝트 파일(.json) 모두 이 함수로 되살린다.
    원본 미디어는 이 기기의 IndexedDB(media)에서 assetId 로 찾아 쓰고, 없으면 건너뛰고 알려 준다. */
@@ -7258,6 +7355,9 @@ async function applyProjectData(data, opts) {
   seekTo(state.time);
   /* v16: 이어서 열 때 재생헤드가 보이는 자리로 — 빈 여백에 서 있지 않게 */
   (() => { const sc = $('#tlScroll'); if (sc) sc.scrollLeft = clamp(state.time * state.zoom - 24, 0, tlAutoScrollMax()); })();
+  currentProjectId = o.projectId || null;      /* v18: 목록에서 연 작업이면 그 id 를 이어서 쓴다 */
+  resumeProjectId = currentProjectId;
+  try { await idbPut('meta', 'currentId', currentProjectId); } catch (e) { }
   lastSaveAt = o.fromFile ? lastSaveAt : (data.savedAt || Date.now());
   projectDirty = !!o.fromFile;
   updateSaveInfo();
@@ -7342,6 +7442,8 @@ async function importProjectFile(file) {
 function newProject() {
   if (!state.clips.length && !state.overlays.length && !state.audios.length) { toast('이미 비어 있어요.'); return; }
   pushHistory();
+  currentProjectId = null;   /* v18: 새로 시작한 작업은 다음 저장 때 목록에 새 항목으로 쌓인다
+                                (meta/current 와 '이어서 편집하기'는 그대로 — 저장되면 그때 새 항목으로 이어짐) */
   releaseMedia();
   state.clips = []; state.overlays = []; state.audios = [];
   state.selected = null; state.time = 0;
@@ -7353,6 +7455,349 @@ function newProject() {
   seekTo(0);
   resetTimelineScroll();   // v16
   toast('🆕 새 프로젝트를 시작했어요.', 'ok');
+}
+
+/* ============================================================
+   v18: 최근 작업 목록 (여러 프로젝트 보관)
+   - 'meta/current' 한 칸짜리 자동 저장은 v17 그대로 호환 유지
+   - 'projects' 스토어에 최근 작업을 최대 10개(최신순) 보관
+   - 원본 미디어(media)는 '어떤 작업이라도 참조하는 assetId'를 지우지 않는다
+   ============================================================ */
+let recentOpen = false;        /* 목록 창이 열려 있는지 */
+let recentRenamingId = null;   /* 이름 바꾸기 중인 작업 id */
+
+function projectTitleDefault(ts) {
+  const d = new Date(ts || Date.now()), p = n => String(n).padStart(2, '0');
+  return '작업 · ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function dataClipCount(data) { return (data && Array.isArray(data.clips)) ? data.clips.length : 0; }
+function dataDuration(data) {
+  let t = 0;
+  for (const c of ((data && data.clips) || [])) t += Number(c.duration) || 0;
+  return Math.round(t * 100) / 100;
+}
+function thumbOK(u) {
+  return typeof u === 'string' && u.length < 40000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
+}
+/* 지금 미리보기 화면을 작은 대표 사진(썸네일)으로 담는다 — 실패해도 저장은 계속 */
+function captureThumb(t) {
+  try {
+    if (!state.clips.length) return '';
+    const total = totalDuration();
+    if (!(total > 0)) return '';
+    const tt = clamp(Number(t) || 0, 0, Math.max(0, total - 0.02));
+    const at = tt > 0.05 ? tt : Math.min(total * 0.2 + 0.05, Math.max(0.02, total - 0.02));
+    const R = RATIOS[state.ratio] || RATIOS['9:16'];
+    const tw = 96, th = Math.max(24, Math.round(tw * R.h / R.w));
+    const cv = document.createElement('canvas');
+    cv.width = tw; cv.height = th;
+    const g = cv.getContext('2d');
+    if (!g) return '';
+    drawFrame(g, tw, th, at, false);
+    const url = cv.toDataURL('image/jpeg', 0.62);
+    return thumbOK(url) ? url : '';
+  } catch (e) { return ''; }
+}
+/* 저장할 항목 만들기 — 이미 있는 항목(old)이면 id·제목을 그대로 이어 쓴다 */
+function recentRecordFrom(data, old) {
+  const savedAt = (data && data.savedAt) || Date.now();
+  const id = (old && old.id) ? old.id : uid('p');
+  const title = (old && old.title) ? old.title : projectTitleDefault(savedAt);
+  return {
+    id: id,
+    title: title,
+    titleCustom: !!(old && old.titleCustom),
+    savedAt: savedAt,
+    clipCount: dataClipCount(data),
+    duration: dataDuration(data),
+    thumb: captureThumb(state.time),
+    mediaIds: Array.from(usedAssetIds(data)),
+    data: data,
+    v: 18
+  };
+}
+async function listRecent() {
+  let recs = [];
+  try { recs = await idbAll('projects'); } catch (e) { recs = []; }
+  const list = (recs || []).map(r => r && r.value).filter(v => v && v.id);
+  list.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  recentProjects = list;
+  updateRecentCount();
+  return list;
+}
+function updateRecentCount() {
+  const n = String((recentProjects || []).length);
+  const a = $('#recentCount');
+  if (a) a.textContent = n;
+  const b = $('#recentHintMeta');
+  if (b) b.textContent = n === '0' ? '' : n + '개';
+  const btn = $('#btnRecent');
+  if (btn) btn.hidden = false;
+}
+async function setCurrentProjectId(id) {
+  currentProjectId = id || null;
+  resumeProjectId = id || null;
+  try { await idbPut('meta', 'currentId', currentProjectId); } catch (e) { }
+}
+function uniqueRecentTitle(title, id) {
+  const used = new Set((recentProjects || []).filter(r => r && r.id !== id).map(r => r.title));
+  if (!used.has(title)) return title;
+  let n = 2;
+  while (used.has(title + ' (' + n + ')') && n < 90) n++;
+  return title + ' (' + n + ')';
+}
+/* 지금 편집 중인 내용을 목록에 저장한다 — id 가 있으면 그 항목을, 없으면 새 항목을 만든다 */
+async function upsertRecentFromCurrent(dataIn) {
+  try {
+    const data = dataIn || projectData();
+    if (!dataClipCount(data) && !(data.overlays || []).length && !(data.audios || []).length) return null;
+    let old = null;
+    if (currentProjectId) { try { old = await idbGet('projects', currentProjectId); } catch (e) { } }
+    if (!old) await listRecent();          /* 새 항목일 때만 같은 분에 만든 작업과 제목이 겹치지 않게 확인 */
+    const rec = recentRecordFrom(data, old);
+    if (!old) rec.title = uniqueRecentTitle(rec.title, rec.id);
+    await idbPut('projects', rec.id, rec);
+    if (currentProjectId !== rec.id) await setCurrentProjectId(rec.id);
+    let list = await listRecent();
+    /* 최대 10개 — 오래된 항목만 정리(지금 편집 중인 작업은 지우지 않는다) */
+    const extra = list.slice(RECENT_MAX).filter(r => r.id !== currentProjectId);
+    if (extra.length) {
+      for (const r of extra) { try { await idbDel('projects', r.id); } catch (e) { } }
+      await pruneOrphanMedia();
+      await listRecent();
+    }
+    if (recentOpen) renderRecentList();
+    return rec;
+  } catch (e) {
+    console.warn('최근 작업 목록에 저장하지 못했어요:', e);
+    return null;
+  }
+}
+/* 어떤 최근 작업도 참조하지 않는 원본 미디어만 정리한다(지금 화면이 쓰는 원본은 그대로) */
+async function pruneOrphanMedia() {
+  let projs = [], media = [];
+  try { projs = await idbAll('projects'); media = await idbAll('media'); } catch (e) { return 0; }
+  const keep = new Set();
+  for (const r of projs) {
+    const v = (r && r.value) || {};
+    for (const id of (Array.isArray(v.mediaIds) ? v.mediaIds : [])) keep.add(id);
+    for (const id of usedAssetIds(v.data || {})) keep.add(id);
+  }
+  try { for (const id of usedAssetIds(projectData())) keep.add(id); } catch (e) { }
+  for (const id of storedMediaIds) keep.add(id);      /* 지금 화면이 쓰는 원본은 절대 지우지 않는다 */
+  let n = 0;
+  for (const m of (media || [])) {
+    if (!m || keep.has(m.key)) continue;
+    try { await idbDel('media', m.key); n++; } catch (e) { }
+  }
+  if (n) console.info('최근 작업 정리 — 쓰지 않는 원본 ' + n + '개를 지웠어요');
+  return n;
+}
+
+/* ---------------- 목록 창 ---------------- */
+function fmtRecentSaved(ts) {
+  const d = new Date(ts || Date.now()), p = n => String(n).padStart(2, '0');
+  const now = new Date();
+  const yst = new Date(now.getTime() - 86400000);
+  const day = d.toDateString() === now.toDateString() ? '오늘'
+    : (d.toDateString() === yst.toDateString() ? '어제' : (d.getMonth() + 1) + '월 ' + d.getDate() + '일');
+  return day + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function recentRowHTML(r) {
+  const cur = !!r.id && r.id === currentProjectId;
+  const thumb = thumbOK(r.thumb)
+    ? '<span class="recent-thumb" style="background-image:url(\'' + esc(r.thumb) + '\')"></span>'
+    : '<span class="recent-thumb none" aria-hidden="true">🎬</span>';
+  const meta = '<span class="recent-meta">' + (Number(r.clipCount) || 0) + '컷 · '
+    + fmtTime(Number(r.duration) || 0) + ' · ' + esc(fmtRecentSaved(r.savedAt))
+    + (cur ? ' · <b>지금 편집 중</b>' : '') + '</span>';
+  if (recentRenamingId === r.id) {
+    return '<div class="recent-row editing">' + thumb
+      + '<span class="recent-body">'
+      + '<input class="recent-input" id="recentTitleInput" maxlength="40" value="' + esc(r.title || '') + '" aria-label="작업 이름" autocomplete="off">'
+      + '<span class="recent-acts row">'
+      + '<button class="pill ok mini" data-recent-save="' + esc(r.id) + '">저장</button>'
+      + '<button class="pill mini" data-recent-cancel="' + esc(r.id) + '">취소</button>'
+      + '</span>' + meta + '</span></div>';
+  }
+  return '<div class="recent-row' + (cur ? ' cur' : '') + '">'
+    + '<button class="recent-open" data-recent-open="' + esc(r.id) + '" title="이 작업을 이어서 편집합니다">'
+    + thumb + '<span class="recent-body"><b class="recent-title">' + esc(r.title || '작업') + '</b>' + meta + '</span></button>'
+    + '<span class="recent-acts">'
+    + '<button class="pill mini" data-recent-rename="' + esc(r.id) + '" title="이 작업의 이름을 바꿉니다">✏️ 이름</button>'
+    + '<button class="pill mini warn" data-recent-del="' + esc(r.id) + '" title="이 작업을 목록에서 지웁니다">🗑 삭제</button>'
+    + '</span></div>';
+}
+function renderRecentList() {
+  const box = $('#recentList');
+  if (!box) return;
+  const list = recentProjects || [];
+  box.innerHTML = list.length
+    ? list.map(recentRowHTML).join('')
+    : '<div class="recent-empty">아직 저장된 작업이 없어요.<br>사진이나 영상을 넣고 편집하면 <b>자동으로</b> 여기에 쌓여요.</div>';
+  const sub = $('#recentSub');
+  if (sub) {
+    sub.textContent = list.length
+      ? '최근 작업 ' + list.length + '개 (최대 ' + RECENT_MAX + '개) · 누르면 이어서 편집해요'
+      : '최근 작업은 이 기기에만 보관돼요 — 앱을 닫아도 다시 열 수 있어요';
+  }
+  if (recentRenamingId) {
+    const inp = $('#recentTitleInput');
+    if (inp) { try { inp.focus(); inp.select(); } catch (e) { } }
+  }
+}
+function openRecentModal() {
+  const md = $('#recentModal');
+  if (!md) return;
+  recentOpen = true;
+  recentRenamingId = null;
+  md.hidden = false;
+  renderRecentList();
+  listRecent().then(() => renderRecentList());
+}
+function closeRecentModal() {
+  const md = $('#recentModal');
+  if (md) md.hidden = true;
+  recentOpen = false;
+  recentRenamingId = null;
+}
+function bindRecentModal() {
+  const md = $('#recentModal');
+  if (!md || md.dataset.bound) return;
+  md.dataset.bound = '1';
+  md.addEventListener('click', e => {
+    if (e.target === md || e.target.closest('[data-recent-close]')) { closeRecentModal(); return; }
+    const open = e.target.closest('[data-recent-open]');
+    if (open) { openRecentProject(open.dataset.recentOpen); return; }
+    const ren = e.target.closest('[data-recent-rename]');
+    if (ren) { recentRenamingId = ren.dataset.recentRename; renderRecentList(); return; }
+    const sv = e.target.closest('[data-recent-save]');
+    if (sv) {
+      const inp = $('#recentTitleInput');
+      const v = inp ? inp.value : '';
+      recentRenamingId = null;
+      renameRecentProject(sv.dataset.recentSave, v);
+      return;
+    }
+    const cn = e.target.closest('[data-recent-cancel]');
+    if (cn) { recentRenamingId = null; renderRecentList(); return; }
+    const del = e.target.closest('[data-recent-del]');
+    if (del) { deleteRecentProject(del.dataset.recentDel); return; }
+    const nw = e.target.closest('[data-recent-new]');
+    if (nw) { saveCurrentToRecentNow(); return; }
+  });
+  md.addEventListener('keydown', e => {
+    if (!e.target) return;
+    if (e.target.id === 'recentTitleInput') {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const id = recentRenamingId, v = e.target.value;
+        recentRenamingId = null;
+        if (id) renameRecentProject(id, v);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        recentRenamingId = null;
+        renderRecentList();
+      }
+      return;
+    }
+    if (e.key === 'Escape') { e.preventDefault(); closeRecentModal(); }
+  });
+}
+async function saveCurrentToRecentNow() {
+  if (!state.clips.length && !state.overlays.length && !state.audios.length) {
+    toast('저장할 작업이 없어요 — 먼저 사진이나 영상을 넣어 주세요.', 'warn');
+    return false;
+  }
+  const had = !!currentProjectId;
+  const rec = await upsertRecentFromCurrent();
+  if (!rec) { toast('목록에 저장하지 못했어요 — 브라우저 저장 공간을 확인해 주세요.', 'warn'); return false; }
+  toast(had
+    ? '💾 「' + rec.title + '」 작업을 최신 상태로 저장했어요'
+    : '💾 「' + rec.title + '」 작업을 최근 작업에 새로 저장했어요', 'ok');
+  return true;
+}
+async function openRecentProject(id) {
+  let rec = null;
+  try { rec = await idbGet('projects', id); } catch (e) { }
+  if (!rec || !rec.data) {
+    await listRecent(); renderRecentList();
+    toast('이 작업을 찾지 못했어요 — 목록을 새로 고쳤어요.', 'warn');
+    return false;
+  }
+  if (currentProjectId === id && (state.clips.length || state.overlays.length || state.audios.length)) {
+    closeRecentModal(); toast('지금 편집 중인 작업이에요.', 'ok'); return true;
+  }
+  if (state.clips.length || state.overlays.length || state.audios.length) {
+    let go = true;
+    try {
+      go = window.confirm('「' + (rec.title || '작업') + '」 작업을 열까요?\n지금 편집 중인 내용은 먼저 이 기기에 저장한 뒤 바꿉니다.');
+    } catch (e) { go = true; }
+    if (!go) return false;
+    await saveProject(true);        /* 지금 하던 작업을 잃지 않게 목록에 먼저 저장 */
+  }
+  const ok = await applyProjectData(rec.data, { projectId: id });
+  if (ok) closeRecentModal();
+  return ok;
+}
+async function renameRecentProject(id, title) {
+  const t = String(title == null ? '' : title).replace(/\s+/g, ' ').trim().slice(0, 40);
+  let rec = null;
+  try { rec = await idbGet('projects', id); } catch (e) { }
+  if (!rec) { await listRecent(); renderRecentList(); toast('이 작업을 찾지 못했어요.', 'warn'); return false; }
+  if (!t) { toast('이름을 한 글자 이상 적어 주세요.', 'warn'); return false; }
+  rec.title = t;
+  rec.titleCustom = true;
+  try { await idbPut('projects', id, rec); } catch (e) { toast('이름을 바꾸지 못했어요 — 다시 눌러 주세요.', 'warn'); return false; }
+  await listRecent();
+  renderRecentList();
+  toast('✏️ 이름을 「' + t + '」 로 바꿨어요', 'ok');
+  return true;
+}
+async function deleteRecentProject(id) {
+  let rec = null;
+  try { rec = await idbGet('projects', id); } catch (e) { }
+  if (!rec) { await listRecent(); renderRecentList(); toast('이미 목록에서 지워진 작업이에요.', 'warn'); return false; }
+  let go = true;
+  try { go = window.confirm('「' + (rec.title || '작업') + '」 작업을 최근 작업 목록에서 지울까요?\n이 기기에서 되돌릴 수 없어요.'); } catch (e) { go = true; }
+  if (!go) return false;
+  const wasCurrent = currentProjectId === id;
+  try { await idbDel('projects', id); } catch (e) { toast('지우지 못했어요 — 잠시 뒤 다시 눌러 주세요.', 'warn'); return false; }
+  if (wasCurrent) await setCurrentProjectId(null);
+  else if (resumeProjectId === id) resumeProjectId = null;
+  const pruned = await pruneOrphanMedia();
+  await listRecent();
+  renderRecentList();
+  toast(wasCurrent
+    ? '🗑 목록에서 지웠어요 — 지금 화면의 편집 내용은 그대로예요'
+    : '🗑 최근 작업에서 지웠어요' + (pruned ? ' (쓰지 않는 원본 ' + pruned + '개 정리)' : ''), 'ok');
+  return true;
+}
+/* v17 이전에 저장해 둔 'meta/current' 한 건을 목록의 첫 항목으로 옮긴다(한 번만) */
+async function migrateRecentList(saved) {
+  try {
+    const done = await idbGet('meta', 'recentMigrated');
+    if (done) return false;
+    const existing = await idbAll('projects');
+    if (existing && existing.length) { await idbPut('meta', 'recentMigrated', 1); return false; }
+    let cur = saved;
+    if (!cur) { try { cur = await idbGet('meta', 'current'); } catch (e) { } }
+    if (cur && dataClipCount(cur)) {
+      const rec = recentRecordFrom(cur, null);
+      rec.title = projectTitleDefault(cur.savedAt || Date.now());
+      rec.titleCustom = false;
+      await idbPut('projects', rec.id, rec);
+      /* 편집 화면은 비어 있으므로 '지금 편집 중'으로 잡지 않는다 —
+         '이어서 편집하기'를 눌렀을 때만 이 항목을 이어 쓴다(새 영상을 만들면 새 항목). */
+      resumeProjectId = rec.id;
+      try { await idbPut('meta', 'currentId', rec.id); } catch (e) { }
+    }
+    await idbPut('meta', 'recentMigrated', 1);
+    return true;
+  } catch (e) {
+    console.warn('최근 작업 목록을 준비하지 못했어요:', e);
+    return false;
+  }
 }
 
 /* ---------------- 목소리 녹음 (선생님 내레이션) ---------------- */
@@ -7471,6 +7916,9 @@ function exportDims(q) {
 function bindV9() {
   const resume = $('#btnResume');
   if (resume) resume.addEventListener('click', () => restoreProject());
+  const recentBtn = $('#btnRecent');
+  if (recentBtn) recentBtn.addEventListener('click', openRecentModal);
+  bindRecentModal();   /* v18: 최근 작업 목록 창 */
   const rs = $('#btnRecStop');
   if (rs) rs.addEventListener('click', () => stopVoiceRecord());
   const modal = $('#exportModal');
@@ -9035,7 +9483,8 @@ const HELP_TIPS = [
   '사진·클립을 <b>톡 누르면</b> 그 사진이 골라지면서 타임라인이 부드럽게 옆으로 흘러 <b>그 사진이 화면 맨 앞</b>에 딱 오고, 재생헤드·미리보기도 그 장면으로 바뀌어요. 순서를 바꾸려면 <b>손가락으로 끌어</b> 파란 삽입선 자리에 놓거나 편집 탭의 <b>◀ 앞으로 · 뒤로 ▶</b>를 쓰세요. 끌어서 양쪽 끝까지 가면 타임라인이 저절로 따라 흐릅니다.',
   '앱을 닫아도 <b>자동 임시저장</b>돼서 첫 화면의 <b>이어서 편집하기</b>로 돌아올 수 있어요.',
   '내보내기가 끝나면 <b>📤 카톡·앨범으로 보내기</b> 버튼이 생겨요. 누르면 카톡·앨범·에어드롭으로 바로 보낼 수 있어요 (기기가 지원하지 않으면 <b>파일 다운로드</b>만 보여요).',
-  '홈페이지·SNS에 올릴 영상이면 내보내기 창에서 <b>외부에 올리는 영상이에요</b>를 체크하세요. <b>얼굴 모자이크</b>와 <b>동의서에서 외부 공개를 거부한 아이</b> 두 항목을 확인해야 내보내기가 시작돼요.'
+  '홈페이지·SNS에 올릴 영상이면 내보내기 창에서 <b>외부에 올리는 영상이에요</b>를 체크하세요. <b>얼굴 모자이크</b>와 <b>동의서에서 외부 공개를 거부한 아이</b> 두 항목을 확인해야 내보내기가 시작돼요.',
+  '만든 영상은 <b>🗂 최근 작업</b>에 최대 10개까지 쌓여요. 첫 화면의 <b>🗂 최근 작업</b>을 누르면 지난 영상을 골라 이어서 고치거나 <b>이름</b>을 「김장체험 반영상」처럼 바꿀 수 있어요.'
 ];
 function openHelpModal() {
   const md = document.getElementById('helpModal');
@@ -9147,15 +9596,22 @@ function boot() {
     document.fonts.ready.then(() => { drawNow(); if (tab === 'text') renderRight(); });
   }
   loadUsedFonts().then(() => { drawNow(); if (tab === 'text') renderRight(); });
-  /* v9: 이 기기에 저장된 작업이 있으면 빈 화면에 “이어서 편집하기”를 보여 준다 */
+  /* v9: 이 기기에 저장된 작업이 있으면 빈 화면에 “이어서 편집하기”를 보여 준다
+     v18: 최근 작업 목록(projects)도 함께 읽어 첫 화면·편집 탭에 보여 준다 */
   (async () => {
     try {
       const saved = await idbGet('meta', 'current');
+      /* 앱을 새로 열면 편집 화면은 비어 있다 — 마지막 작업 id 는 '이어서 편집하기'용으로만 쓴다 */
+      resumeProjectId = (await idbGet('meta', 'currentId')) || null;
+      currentProjectId = null;
       if (saved && saved.clips && saved.clips.length) {
         lastSaveAt = saved.savedAt || 0;
         refreshResumeHint(saved);
         updateSaveInfo();
       }
+      await migrateRecentList(saved);
+      await listRecent();
+      renderRecentList();
     } catch (e) { }
   })();
   window.__editor = {
@@ -9316,6 +9772,28 @@ function boot() {
         data: projectFileData, last: () => lastProjectFile,
         tag: PROJECT_FILE_FORMAT + '-v' + PROJECT_FILE_VERSION
       }
+    },
+    /* ---- v18: 최근 작업 목록(여러 프로젝트) ---- */
+    v18: {
+      max: RECENT_MAX,
+      open: openRecentModal, close: closeRecentModal, isOpen: () => !!recentOpen && !$('#recentModal').hidden,
+      list: () => (recentProjects || []).map(r => ({
+        id: r.id, title: r.title, savedAt: r.savedAt, clipCount: r.clipCount,
+        duration: r.duration, thumb: !!r.thumb, custom: !!r.titleCustom
+      })),
+      refresh: async () => { await listRecent(); renderRecentList(); return (recentProjects || []).length; },
+      save: () => saveCurrentToRecentNow(),
+      openProject: openRecentProject,
+      rename: renameRecentProject,
+      remove: deleteRecentProject,
+      currentId: () => currentProjectId,
+      renaming: () => recentRenamingId,
+      setRenaming: id => { recentRenamingId = id || null; renderRecentList(); },
+      thumbAt: t => captureThumb(t),
+      mediaKeys: async () => { try { return (await idbAll('media')).map(r => r.key); } catch (e) { return []; } },
+      projectKeys: async () => { try { return (await idbAll('projects')).map(r => r.key); } catch (e) { return []; } },
+      prune: pruneOrphanMedia,
+      title: ts => projectTitleDefault(ts)
     }
   };
 }
