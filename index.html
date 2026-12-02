@@ -7085,6 +7085,7 @@ const POSTER_TEMPLATES = [
 ];
 const POSTER_DUR = 4;            /* 포스터 표지 장면의 기본 길이(초) */
 let posterBusy = false;          /* 포스터를 넣는 동안 다른 포스터를 겹쳐 누르지 않게 */
+let posterToastTimer = 0;        /* 포스터 안내 문구가 화면에 계속 남지 않게 하는 타이머 */
 function posterById(key) { return POSTER_TEMPLATES.find(p => p.key === key) || null; }
 /* 앱 안의 그림(data URL)을 편집기에 넣을 파일로 바꿔 준다 — 인터넷 요청 없음 */
 function posterToFile(p) {
@@ -7112,7 +7113,7 @@ function queuePosterBgm(p) {
         layout();
         renderAll();
         const t = document.getElementById('toast');
-        if (t && /포스터/.test(t.textContent)) toast('🎵 ' + p.name + '에 어울리는 배경음악도 함께 깔았어요', 'ok', true);
+        if (t && /포스터/.test(t.textContent)) toast('🎵 ' + p.name + '에 어울리는 배경음악도 함께 깔았어요', 'ok');
       }
       return added;
     } catch (e) { return false; }
@@ -7159,6 +7160,12 @@ async function applyPosterTemplate(key, btn) {
     const ratioNote = p.ratio === state.ratio ? ''
       : ' · 지금은 ' + state.ratio + ' 영상이라 잘리지 않게 흐린 배경 위에 다 보이게 넣었어요 [비율] 탭에서 ' + p.ratio + '를 고르면 꽉 차요';
     toast('🖼️ ' + p.name + ' 포스터(' + p.ratio + ')를 맨 앞에 ' + dur + '초로 넣었어요' + ratioNote, 'ok', true);
+    /* 안내는 조금 길게 보여 주되 화면에 계속 남지 않게 7초 뒤 스스로 사라진다 */
+    clearTimeout(posterToastTimer);
+    posterToastTimer = setTimeout(() => {
+      const el = document.getElementById('toast');
+      if (el && /포스터/.test(el.textContent)) el.className = 'toast';
+    }, 7000);
     queuePosterBgm(p);   /* 배경음악은 뒤에서 만들어 붙인다 — 그림이 먼저 보이게 */
     return clip;
   } finally {
