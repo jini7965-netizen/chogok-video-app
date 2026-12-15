@@ -560,7 +560,7 @@ label.chip.chk.mute-track.on{border-color:#ff8fa3; background:#3a1720; color:#ff
   #btnSample span{display:none}
   .studio{display:flex; flex-direction:column; min-height:calc(100vh - 48px)}
   .stage{display:block; flex:0 0 auto}
-  .stage-inner{height:min(43vh,350px); padding:8px 12px 2px}
+  .stage-inner{height:min(47vh,382px); padding:8px 12px 2px}
   .transport{padding:5px 8px 7px; gap:4px}
   .transport .tbtn{height:30px; min-width:30px; padding:0 6px; font-size:11px}
   .transport .tbtn.play{width:40px; height:34px}
@@ -995,7 +995,8 @@ canvas#preview{-webkit-touch-callout:none}
 @media (max-width:900px){
   .topbar{padding-top:calc(7px + env(safe-area-inset-top)); min-height:calc(48px + env(safe-area-inset-top))}
   .studio{min-height:calc(100vh - 48px - env(safe-area-inset-top)); min-height:calc(100dvh - 48px - env(safe-area-inset-top))}
-  .stage-inner{height:min(43vh,350px)}
+  /* v20: 사진이 화면에 크게 보이도록 미리보기 자리를 조금 더 준다(43vh/350 → 47vh/382) */
+  .stage-inner{height:min(47vh,382px)}
 }
 @media (display-mode:standalone){
   body{overflow:hidden}
@@ -1060,6 +1061,7 @@ canvas#preview{-webkit-touch-callout:none}
   .recent-acts .pill.mini{padding:4px 6px; font-size:9.5px}
 }
 /* ============================================================
+   v20 — 사진 크기·확대축소 (사진 조절 막대·두 손가락·한 손가락·⛶ 크게 보기)
    v19 — 포스터 템플릿 14종 (7종 × 세로 9:16 · 가로 16:9)
    템플릿 탭 맨 위: 그림 미리보기 + 주제·비율 라벨, 가로로 넘겨 고른다
    ============================================================ */
@@ -1089,6 +1091,46 @@ canvas#preview{-webkit-touch-callout:none}
   .poster-strip.v .poster-card{width:96px}
   .poster-strip.h .poster-card{width:136px}
 }
+/* ============================================================
+   v20 — 올린 사진 크기·확대 조절 막대 + 미리보기 크게 보기
+   · 사진(그림)을 고르면 미리보기 아래에 뜨는 막대 — 버튼만 눌러도 조절된다
+   · ⛶ 버튼: 폰에서도 되는 '미리보기 크게 보기'(9:16 화면을 화면 가득)
+   ============================================================ */
+.photo-bar{
+  position:absolute; left:50%; bottom:7px; transform:translateX(-50%);
+  z-index:6; display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:center;
+  width:max-content; max-width:calc(100vw - 18px); padding:6px 8px; border-radius:14px;
+  background:rgba(10,13,20,.86); border:1px solid rgba(139,108,255,.55);
+  box-shadow:0 10px 26px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+}
+.photo-bar[hidden]{display:none}
+.pb-who{font-size:10px; font-weight:800; color:#c9b9ff; letter-spacing:.2px; padding:0 2px}
+.pb-val{min-width:42px; text-align:center; font-size:11.5px; font-weight:800; color:#fff; font-variant-numeric:tabular-nums}
+.pb-btn{
+  min-height:36px; min-width:36px; padding:0 9px; border-radius:10px; cursor:pointer;
+  border:1px solid #33415a; background:#1a2130; color:#e9edf6; font-size:12px; font-weight:700;
+  display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; gap:3px;
+}
+.pb-btn.wide{padding:0 9px; font-size:11px}
+.pb-btn:hover{background:#222b3d; border-color:#4a5c7d; color:#fff}
+.pb-btn:active{transform:scale(.96)}
+.pb-btn.on{border-color:var(--gold); background:#2a2216; color:#ffe6a8}
+@media (max-width:420px){
+  .photo-bar{gap:4px; padding:5px 6px}
+  .pb-btn{min-height:34px; min-width:32px; padding:0 7px; font-size:11.5px}
+  .pb-btn.wide{font-size:10.5px; padding:0 7px}
+  .pb-val{min-width:38px; font-size:11px}
+  .pb-who{display:none}
+}
+/* 미리보기 크게 보기 — 타임라인·도구를 접고 9:16 화면을 화면 가득(폰에서도 동작) */
+body.preview-max{overflow:hidden}
+body.preview-max .studio{position:fixed; inset:0; z-index:80; background:var(--bg); display:flex; flex-direction:column}
+body.preview-max .stage{display:flex; flex-direction:column; flex:1 1 auto; min-height:0}
+body.preview-max .stage-inner{height:calc(100vh - 108px); padding:6px 8px 2px}
+body.preview-max .timeline, body.preview-max .toolbox{display:none}
+body.preview-max .transport{justify-content:center}
+body.preview-max #btnFullscreen{border-color:var(--gold); color:#ffe6a8}
 </style>
 </head>
 <body>
@@ -1114,6 +1156,16 @@ canvas#preview{-webkit-touch-callout:none}
       <div class="preview-wrap" id="previewWrap">
         <canvas id="preview" width="540" height="960"></canvas>
         <div class="preview-hud" id="previewHud"><i class="hud-dot"></i><span id="hudRatio">9:16</span> · <span id="hudTime">00:00.0</span></div>
+        <!-- v20: 고른 사진의 크기·위치를 손가락 없이도 바꿀 수 있는 막대 -->
+        <div class="photo-bar" id="photoBar" hidden>
+          <span class="pb-who" id="pbWho">사진</span>
+          <button type="button" class="pb-btn" data-pb="out" title="작게 보기" aria-label="사진 작게">－</button>
+          <span class="pb-val" id="pbVal">100%</span>
+          <button type="button" class="pb-btn" data-pb="in" title="크게 보기" aria-label="사진 크게">＋</button>
+          <button type="button" class="pb-btn wide" data-pb="cover" title="사진을 화면에 꽉 차게">꽉 채우기</button>
+          <button type="button" class="pb-btn wide" data-pb="contain" title="사진 전체가 다 보이게">전체 보이기</button>
+          <button type="button" class="pb-btn" data-pb="reset" title="처음 크기·자리로">↺ 원래대로</button>
+        </div>
         <div class="empty-hint" id="emptyHint">
           <div class="eh-star">✨</div>
           <b>아직 영상이 없어요</b>
@@ -1140,7 +1192,7 @@ canvas#preview{-webkit-touch-callout:none}
       <div class="vdiv"></div>
       <button class="tbtn icon" id="btnUndo" title="실행 취소 (Ctrl+Z)">↺</button>
       <button class="tbtn icon" id="btnRedo" title="다시 실행 (Ctrl+Shift+Z)">↻</button>
-      <button class="tbtn icon" id="btnFullscreen" title="전체화면">⛶</button>
+      <button class="tbtn icon" id="btnFullscreen" title="미리보기 크게 보기 (사진을 큰 화면에서 조절)" aria-label="미리보기 크게 보기">⛶</button>
     </div>
   </section>
 
@@ -1265,7 +1317,7 @@ canvas#preview{-webkit-touch-callout:none}
   <div class="modal-card help-card">
     <button class="modal-x" id="btnHelpClose" aria-label="닫기">×</button>
     <h2>초곡샬레 선생님 1분 사용법</h2>
-    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v19</span></p>
+    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v20</span></p>
     <ol class="help-steps" id="helpSteps"></ol>
     <div class="help-tipbox">
       <b>자주 쓰는 손동작</b>
@@ -2068,6 +2120,61 @@ function drawCoverZoom(g, W, H, media, mw, mh, zoom) {
   const w = mw * s, h = mh * s;
   g.drawImage(media, (W - w) / 2, (H - h) / 2, w, h);
 }
+
+/* ---------------- v20: 올린 사진의 크기·위치 -------------
+   사진·영상 클립마다 fit(꽉 채우기 cover / 전체 보이기 contain)·zoom·panX·panY 를 기억한다.
+   · zoom 1 = 화면에 꽉 차는 기본 크기, 1보다 크면 확대, 작으면 축소
+   · panX·panY = 화면 기준 -0.5~0.5 만큼 옮긴 위치(사진이 화면보다 큰 쪽만 움직인다)
+   미리보기·재생·썸네일·MP4/WebM 내보내기가 모두 이 함수로 그리므로 조절한 값이 그대로 따라간다. */
+const CLIP_ZOOM_MIN = 0.35, CLIP_ZOOM_MAX = 6;
+function clipView(c) {
+  return {
+    fit: (c && c.fit === 'contain') ? 'contain' : 'cover',
+    zoom: clamp(Number(c && c.zoom) || 1, CLIP_ZOOM_MIN, CLIP_ZOOM_MAX),
+    panX: clamp(Number(c && c.panX) || 0, -0.5, 0.5),
+    panY: clamp(Number(c && c.panY) || 0, -0.5, 0.5)
+  };
+}
+/* 이 클립이 지금 화면에서 차지하는 사각형(캔버스 좌표) — 그리기·손가락 이동 한계가 같이 쓴다 */
+function clipViewRect(c, W, H, mw, mh, kb) {
+  const v = clipView(c);
+  const base = v.fit === 'contain' ? Math.min(W / mw, H / mh) : Math.max(W / mw, H / mh);
+  const s = base * v.zoom * (kb || 1);
+  const w = mw * s, h = mh * s;
+  let x = (W - w) / 2 + v.panX * W;
+  let y = (H - h) / 2 + v.panY * H;
+  x = w >= W ? clamp(x, W - w, 0) : (W - w) / 2;   /* 화면보다 큰 쪽만 움직인다(빈 자리 방지) */
+  y = h >= H ? clamp(y, H - h, 0) : (H - h) / 2;
+  return { x, y, w, h, v, base };
+}
+/* 사진이 화면보다 작게 보일 때 뒤에 까는 흐린 배경 — 작은 캔버스에 한 번만 만들어 재사용한다 */
+const _photoBackdrop = new Map();
+function photoBackdrop(media, mw, mh, W, H, key) {
+  const k = (key || 'm') + '|' + W + 'x' + H;
+  const hit = _photoBackdrop.get(k);
+  if (hit) return hit;
+  const cw = Math.max(24, Math.round(W / 4)), ch = Math.max(24, Math.round(H / 4));
+  const cv = document.createElement('canvas');
+  cv.width = cw; cv.height = ch;
+  const g2 = cv.getContext('2d');
+  const cov = Math.max(cw / mw, ch / mh);
+  try { g2.filter = 'blur(9px)'; } catch (e) { }
+  g2.drawImage(media, (cw - mw * cov) / 2, (ch - mh * cov) / 2, mw * cov, mh * cov);
+  _photoBackdrop.set(k, cv);
+  if (_photoBackdrop.size > 24) _photoBackdrop.delete(_photoBackdrop.keys().next().value);
+  return cv;
+}
+function drawClipPhoto(g, W, H, media, mw, mh, c, kb) {
+  if (!mw || !mh) return;
+  const r = clipViewRect(c, W, H, mw, mh, kb);
+  if (r.w < W - 0.5 || r.h < H - 0.5) {        /* 사진 전체 보이기·축소: 남는 자리는 흐린 배경으로 */
+    const bg = photoBackdrop(media, mw, mh, W, H, c && c.assetId);
+    g.drawImage(bg, 0, 0, W, H);
+    g.fillStyle = 'rgba(6,9,14,.28)';
+    g.fillRect(0, 0, W, H);
+  }
+  g.drawImage(media, r.x, r.y, r.w, r.h);
+}
 function drawClipFrame(g, W, H, c, t) {
   const local = Math.max(0, (c.inPoint || 0) + (t - c.start) * (c.speed || 1));
   if (c.kind === 'demo') { drawDemoFrame(g, W, H, local % DEMO_DURATION); return; }
@@ -2076,7 +2183,8 @@ function drawClipFrame(g, W, H, c, t) {
     if (a && a.el && a.el.complete && a.el.naturalWidth) {
       /* v19: 포스터 템플릿 그림은 비율이 달라도 잘리지 않게 통째로(흐린 배경 위에) 앉힌다 */
       if (c.poster) drawArtCover(g, W, H, a.el);
-      else drawCoverZoom(g, W, H, a.el, a.el.naturalWidth, a.el.naturalHeight, kbZoomAt(c, t));
+      /* v20: 확대·축소·위치를 반영해 그린다(켄번스 배율도 함께) */
+      else drawClipPhoto(g, W, H, a.el, a.el.naturalWidth, a.el.naturalHeight, c, kbZoomAt(c, t));
     } else drawPlaceholder(g, W, H, c);
     return;
   }
@@ -2085,7 +2193,7 @@ function drawClipFrame(g, W, H, c, t) {
     if (!state.playing && !exporting && !v.seeking && Math.abs(v.currentTime - local) > 0.05) {
       try { v.currentTime = clamp(local, 0, Math.max(0, (v.duration || local) - 0.02)); } catch (e) { }
     }
-    drawCover(g, W, H, v, v.videoWidth, v.videoHeight);
+    drawClipPhoto(g, W, H, v, v.videoWidth, v.videoHeight, c, 1);
   } else {
     drawPlaceholder(g, W, H, c);
   }
@@ -2458,6 +2566,7 @@ function seekTo(t, keepPlaying) {
 }
 function drawNow() {
   drawFrame(ctx, canvas.width, canvas.height, state.time, true);
+  syncPhotoBar();          /* v20: 사진 조절 막대를 지금 그리는 클립에 맞춘다 */
 }
 function updateTimeUI() {
   const total = totalDuration();
@@ -2470,6 +2579,7 @@ function updateTimeUI() {
   const cur = clipAt(state.time);
   const hint = $('#hintClip');
   if (hint) hint.textContent = cur ? cur.name || '' : '';
+  syncPhotoBar();
 }
 let followLock = false;
 function followPlayhead() {
@@ -3224,10 +3334,12 @@ function addImageOverlay(assetId) {
   if (!a) return;
   pushHistory();
   const w = overlayWindow(3);
+  /* v20: 사진은 화면에 크게(폭 80%) — 예전 26%는 너무 작아서 작은 스티커로만 보였다 */
+  const isSticker = !!a.sticker;
   const ov = {
     id: uid('o'), kind: 'image', assetId,
-    start: w.start, end: w.end, x: 0.5, y: 0.26,
-    width: 0.26, rot: 0, opacity: 1, shadow: true,
+    start: w.start, end: w.end, x: 0.5, y: isSticker ? 0.26 : 0.5,
+    width: isSticker ? 0.26 : 0.8, rot: 0, opacity: 1, shadow: true,
     layer: state.overlays.length + 1
   };
   state.overlays.push(ov);
@@ -3901,6 +4013,22 @@ function speedPanelHTML() {
 }
 
 /* ---------------- panel: 편집 ---------------- */
+/* v20: 고른 사진·영상의 크기(확대·축소)·자리 조절 줄 — 미리보기 막대와 같은 값을 쓴다 */
+function photoZoomRowHTML(c) {
+  if (!c || (c.kind !== 'image' && c.kind !== 'video') || c.poster || c.intro) return '';
+  if (!activePhotoClip()) return '';
+  const v = clipView(c);
+  return `<div class="tool-row">
+      <span class="tool-label">사진 크기</span>
+      ${ctl('크기', rng('clip', 'zoom', CLIP_ZOOM_MIN, CLIP_ZOOM_MAX, 0.05, Math.round(v.zoom * 100) / 100) + valSpan(Math.round(v.zoom * 100) + '%'))}
+      <button class="pill" data-act="photoZoomOut" title="조금 작게">－ 작게</button>
+      <button class="pill" data-act="photoZoomIn" title="조금 크게">＋ 크게</button>
+      <button class="pill" data-act="photoFitCover" title="사진을 화면에 꽉 차게">화면 꽉 채우기</button>
+      <button class="pill" data-act="photoFitContain" title="사진이 잘리지 않게 전체 보이기">사진 전체 보이기</button>
+      <button class="pill" data-act="photoViewReset" title="처음 크기·자리로">↺ 원래대로</button>
+      <span class="mini-note">미리보기에서 <b>두 손가락</b>으로 확대·축소, <b>한 손가락</b>으로 옮기기 · ⛶ 크게 보기</span>
+    </div>`;
+}
 function editPanelHTML() {
   const list = Array.from(assets.values()).filter(a => !a.sticker && a.kind !== 'audio');
   const c = selectedClip();
@@ -3928,7 +4056,8 @@ function editPanelHTML() {
       ${ctl('볼륨', rng('clip', 'volume', 0, 1, 0.02, c.volume == null ? 1 : c.volume) + valSpan(pct(c.volume == null ? 1 : c.volume)))}
       <label class="chip" style="cursor:pointer"><input type="checkbox" data-clip="muted" ${c.muted ? 'checked' : ''} style="accent-color:var(--accent)"> 이 클립 음소거</label>
       ${state.globalVideoMuted ? `<button class="pill orig-mute on" data-act="toggleOrigAudio" title="전체 원본 소리가 꺼져 있어요 — 누르면 다시 켭니다">🔊 전체 원본 소리 켜기</button>` : ''}
-    </div>`
+    </div>
+    ${photoZoomRowHTML(c)}`
   ) : (
     `<div class="tool-row">
       <span class="tool-label">클립</span>
@@ -4071,7 +4200,7 @@ function imagePanelHTML() {
       <button class="pill" data-act="layerUp">위로</button>
       <button class="pill" data-act="dupOv">복제</button>
       <button class="pill warn" data-act="del">삭제</button>
-    </div>` : `<div class="tool-row"><span class="hint-inline">스티커나 이미지를 선택하면 크기·회전·투명도와 표시 시간을 조절할 수 있어요. 미리보기에서 모서리를 끌어 크기를 바꿔 보세요.</span></div>`;
+    </div>` : `<div class="tool-row"><span class="hint-inline">스티커나 그림을 선택하면 크기·회전·투명도를 조절할 수 있어요. 미리보기에서 <b>두 손가락</b>으로 확대·축소, <b>한 손가락</b>으로 옮기기, 아래 막대의 <b>－ ＋ · 꽉 채우기 · 전체 보이기 · ↺ 원래대로</b>도 같은 동작이에요.</span></div>`;
   return `
     <div class="tool-row">
       <span class="tool-label">스티커</span>
@@ -4911,9 +5040,15 @@ function onClipInput(t) {
   } else if (p === 'volume') {
     c.volume = clamp(v, 0, 1);
     applyClipAudio(c);
+  } else if (p === 'zoom') {
+    /* v20: 사진·영상 클립의 확대·축소 */
+    c.zoom = Math.round(clamp(v, CLIP_ZOOM_MIN, CLIP_ZOOM_MAX) * 100) / 100;
+    clampClipPan(c);
+    const pb = document.getElementById('pbVal');
+    if (pb) pb.textContent = Math.round(clipView(c).zoom * 100) + '%';
   }
   const valEl = t.parentElement.querySelector('.val');
-  if (valEl && (p === 'speed' || p === 'volume')) valEl.textContent = p === 'volume' ? pct(c.volume) : (c.speed + '×');
+  if (valEl && (p === 'speed' || p === 'volume' || p === 'zoom')) valEl.textContent = p === 'volume' ? pct(c.volume) : (p === 'zoom' ? Math.round(clipView(c).zoom * 100) + '%' : (c.speed + '×'));
   if (tab === 'speed') padSyncValues();   // 속도·길이 탭의 값 표시도 같이 따라오게
   state.time = clamp(state.time, 0, totalDuration());
   layout();
@@ -5172,6 +5307,12 @@ toolsPanel.addEventListener('click', e => {
     layout(); state.time = clamp(state.time, 0, totalDuration()); renderAll();
     toast((c.kind === 'image' ? '사진 ' : '클립 ') + c.duration.toFixed(1) + '초', 'ok');
   }
+  /* v20: 사진 크기·자리 — 미리보기 막대와 같은 동작 */
+  else if (act === 'photoZoomOut') clipZoomBy(1 / 1.2);
+  else if (act === 'photoZoomIn') clipZoomBy(1.2);
+  else if (act === 'photoFitCover') clipSetFit('cover');
+  else if (act === 'photoFitContain') clipSetFit('contain');
+  else if (act === 'photoViewReset') clipViewReset();
   else if (act === 'bulkSpeed') {
     bulkSpeed = parseFloat(b.dataset.speed) || 1;
     Array.from(b.parentElement.querySelectorAll('button')).forEach(x => x.classList.toggle('on', x === b));
@@ -5853,7 +5994,11 @@ canvas.addEventListener('pointerdown', e => {
     if (ov) {
       if (!state.selected || state.selected.id !== ov.id) selectOverlay(ov.id);
       beginOvGesture(ov);
+      return;
     }
+    /* v20: 자막·그림이 없으면 지금 보이는 사진을 두 손가락으로 확대·축소 */
+    const pc2 = visiblePhotoClip();
+    if (pc2) beginClipGesture(pc2);
     return;
   }
   if (canvasPtrs.size > 2) return;
@@ -5875,12 +6020,26 @@ canvas.addEventListener('pointerdown', e => {
     if (!state.selected || state.selected.id !== hit.id) selectOverlay(hit.id);
     startOvDrag('move', hit, p, e);
   } else {
-    canvasEmptyTap = true;      // 지금 풀지 않고, 손을 뗐는데 아무것도 안 잡혔을 때만 선택 해제
+    /* v20: 지금 보이는 사진은 한 손가락으로 위치를 옮긴다(자막·그림을 고른 상태면 예전처럼 선택 해제) */
+    const pc = selectedOverlay() ? null : visiblePhotoClip();
+    if (pc) startClipDrag(pc, p, e);
+    else canvasEmptyTap = true;      // 지금 풀지 않고, 손을 뗐는데 아무것도 안 잡혔을 때만 선택 해제
   }
 });
 window.addEventListener('pointermove', e => {
   if (canvasPtrs.has(e.pointerId)) canvasPtrs.set(e.pointerId, canvasPoint(e));
+  if (clipGesture) { updateClipGesture(); return; }
   if (ovGesture) { updateOvGesture(); return; }
+  if (clipOp) {
+    if (clipOp.pointerId != null && e.pointerId !== clipOp.pointerId) return;
+    const p = canvasPoint(e), W = canvas.width, H = canvas.height, c = clipOp.c;
+    c.panX = clamp(clipOp.startPanX + (p.x - clipOp.start.x) / W, -0.5, 0.5);
+    c.panY = clamp(clipOp.startPanY + (p.y - clipOp.start.y) / H, -0.5, 0.5);
+    clampClipPan(c);
+    syncPhotoBar();
+    drawNow();
+    return;
+  }
   if (!pointerOp) {
     if (e.target === canvas) {
       const p = canvasPoint(e);
@@ -5916,10 +6075,24 @@ window.addEventListener('pointermove', e => {
 });
 function endOvDrag(e) {
   if (e && e.pointerId != null) canvasPtrs.delete(e.pointerId);
+  if (clipGesture) {
+    if (canvasPtrs.size >= 2) return;
+    clipGesture = null;
+    canvasEmptyTap = false;
+  }
   if (ovGesture) {
     if (canvasPtrs.size >= 2) return;
     ovGesture = null;
     canvasEmptyTap = false;
+  }
+  if (clipOp) {
+    clipOp = null;
+    canvas.classList.remove('dragging');
+    canvasEmptyTap = false;
+    renderRight();
+    drawNow();
+    markDirty();
+    return;
   }
   if (!pointerOp) {
     canvas.classList.remove('dragging');
@@ -5940,8 +6113,10 @@ window.addEventListener('pointerup', endOvDrag);
 window.addEventListener('pointercancel', e => {
   canvasPtrs.clear();
   ovGesture = null;
+  clipGesture = null;
   canvasEmptyTap = false;
   canvas.classList.remove('dragging');
+  if (clipOp) { clipOp = null; renderRight(); drawNow(); }
   if (pointerOp) { pointerOp = null; renderRight(); renderTimeline(); drawNow(); }
 });
 canvas.addEventListener('dblclick', e => {
@@ -5953,6 +6128,221 @@ canvas.addEventListener('dblclick', e => {
     renderRight();
   }
 });
+
+/* ============================================================
+   v20: 사진 크기·위치 조절 — "사진이 너무 작고 확대·축소가 안 된다" 해결
+   · 미리보기에서 사진(영상) 클립을 고르면 미리보기 아래에 조절 막대가 뜬다
+   · 두 손가락 = 확대·축소(가운데를 따라 이동), 한 손가락 = 위치 이동
+   · 조절한 값은 클립에 저장되어 재생·자동 저장·최근 작업·프로젝트 파일·
+     MP4/WebM 내보내기까지 그대로 따라간다
+   ============================================================ */
+let clipOp = null;          /* 한 손가락 위치 이동 */
+let clipGesture = null;     /* 두 손가락 확대·축소 */
+
+/* 크기를 조절할 수 있는 클립인가 (포스터·소개화면 그림은 원래 모양대로 둔다) */
+function clipPhotoTarget(c) {
+  if (!c) return null;
+  if (c.kind !== 'image' && c.kind !== 'video') return null;
+  if (c.poster || c.intro) return null;
+  return c;
+}
+/* 지금 고른 클립이면서 재생헤드가 그 클립 위에 있을 때만 조절한다 */
+function activePhotoClip() {
+  const c = clipPhotoTarget(selectedClip());
+  if (!c) return null;
+  if (state.time < c.start - 0.02 || state.time > c.start + c.duration + 0.02) return null;
+  return c;
+}
+/* 미리보기에 지금 그려지고 있는 사진·영상 클립 — 고르지 않아도 바로 조절할 수 있게 */
+function visiblePhotoClip() {
+  return clipPhotoTarget(clipAt(state.time));
+}
+/* 버튼·슬라이더·손가락이 함께 쓰는 대상 — 화면에 보이는 사진 */
+function clipViewTarget() {
+  return visiblePhotoClip() || clipPhotoTarget(selectedClip());
+}
+function clipMediaSize(c) {
+  if (!c) return null;
+  if (c.kind === 'video') {
+    const v = ensureVideoEl(c);
+    return (v && v.videoWidth) ? { w: v.videoWidth, h: v.videoHeight } : null;
+  }
+  const a = assets.get(c.assetId);
+  return (a && a.el && a.el.naturalWidth) ? { w: a.el.naturalWidth, h: a.el.naturalHeight } : null;
+}
+/* 저장된 위치가 지금 배율에서 나올 수 있는 범위를 넘지 않게 다듬는다 */
+function clampClipPan(c) {
+  const size = clipMediaSize(c);
+  if (!size) return;
+  const W = canvas.width, H = canvas.height, v = clipView(c);
+  const base = v.fit === 'contain' ? Math.min(W / size.w, H / size.h) : Math.max(W / size.w, H / size.h);
+  const lx = Math.max(0, (size.w * base * v.zoom / W - 1) / 2);
+  const ly = Math.max(0, (size.h * base * v.zoom / H - 1) / 2);
+  c.panX = Math.round(clamp(v.panX, -lx, lx) * 1000) / 1000;
+  c.panY = Math.round(clamp(v.panY, -ly, ly) * 1000) / 1000;
+}
+function afterClipViewChange(c, msg) {
+  if (c) clampClipPan(c);
+  syncPhotoBar();
+  drawNow();
+  renderRight();
+  markDirty();
+  if (msg) toast(msg, 'ok');
+}
+/* －/＋ : 지금 배율에서 20%씩 (0.35~6배) */
+function clipZoomBy(f) {
+  const c = clipViewTarget();
+  if (!c) { toast('미리보기에서 사진을 먼저 골라 주세요', 'warn'); return; }
+  pushHistory();
+  const v = clipView(c);
+  c.zoom = Math.round(clamp(v.zoom * f, CLIP_ZOOM_MIN, CLIP_ZOOM_MAX) * 100) / 100;
+  afterClipViewChange(c);
+}
+function clipSetFit(mode) {
+  const c = clipViewTarget();
+  if (!c) { toast('미리보기에서 사진을 먼저 골라 주세요', 'warn'); return; }
+  pushHistory();
+  c.fit = mode === 'contain' ? 'contain' : 'cover';
+  c.zoom = 1; c.panX = 0; c.panY = 0;
+  afterClipViewChange(c, mode === 'contain'
+    ? '🖼 사진 전체가 다 보이게 맞췄어요 — 남는 자리는 흐린 배경으로 채워요'
+    : '🖼 화면에 꽉 차게 키웠어요');
+}
+function clipViewReset() {
+  const c = clipViewTarget();
+  if (!c) { toast('미리보기에서 사진을 먼저 골라 주세요', 'warn'); return; }
+  pushHistory();
+  c.fit = 'cover'; c.zoom = 1; c.panX = 0; c.panY = 0;
+  afterClipViewChange(c, '↺ 사진 크기·위치를 처음대로 되돌렸어요');
+}
+function startClipDrag(c, p, e) {
+  pushHistory();
+  const v = clipView(c);
+  clipOp = { c, pointerId: e.pointerId, start: p, startPanX: v.panX, startPanY: v.panY };
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { }
+  canvas.classList.add('dragging');
+}
+function beginClipGesture(c) {
+  const pts = Array.from(canvasPtrs.values());
+  if (pts.length < 2 || !c) return;
+  if (!clipOp) pushHistory();
+  const a = pts[0], b = pts[1], v = clipView(c);
+  clipGesture = {
+    c, W: canvas.width, H: canvas.height,
+    startDist: Math.hypot(b.x - a.x, b.y - a.y) || 1,
+    mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+    startZoom: v.zoom, startPanX: v.panX, startPanY: v.panY
+  };
+  clipOp = null;
+  canvas.classList.add('dragging');
+}
+function updateClipGesture() {
+  const g = clipGesture;
+  if (!g) return;
+  const pts = Array.from(canvasPtrs.values());
+  if (pts.length < 2) return;
+  const a = pts[0], b = pts[1], c = g.c;
+  const dist = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  c.zoom = Math.round(clamp(g.startZoom * (dist / g.startDist), CLIP_ZOOM_MIN, CLIP_ZOOM_MAX) * 100) / 100;
+  c.panX = clamp(g.startPanX + (mid.x - g.mid.x) / g.W, -0.5, 0.5);
+  c.panY = clamp(g.startPanY + (mid.y - g.mid.y) / g.H, -0.5, 0.5);
+  clampClipPan(c);
+  syncPhotoBar();
+  drawNow();
+}
+
+/* ---- 이미지 오버레이(영상 위에 얹은 사진·스티커)도 같은 막대로 조절 ---- */
+function overlaySizeBy(f) {
+  const ov = selectedOverlay();
+  if (!ov || ov.kind !== 'image') return;
+  pushHistory();
+  ov.width = Math.round(clamp((ov.width || 0.3) * f, 0.03, 1.6) * 1000) / 1000;
+  afterClipViewChange(null);
+  renderRight();
+}
+function overlaySetFit(mode) {
+  const ov = selectedOverlay();
+  if (!ov || ov.kind !== 'image') return;
+  pushHistory();
+  const a = assets.get(ov.assetId);
+  const ar = (a && a.aspect) || 1;
+  const H = canvas.height, W = canvas.width;
+  if (mode === 'contain') {
+    ov.width = Math.round(clamp(Math.min(1, (H * ar) / W), 0.03, 1.6) * 1000) / 1000;
+    ov.x = 0.5; ov.y = 0.5;
+  } else {
+    ov.width = 1; ov.x = 0.5; ov.y = 0.5;
+  }
+  afterClipViewChange(null);
+  renderRight();
+  toast(mode === 'contain' ? '🖼 그림 전체가 다 보이게 맞췄어요' : '🖼 화면에 꽉 차게 키웠어요', 'ok');
+}
+function overlayViewReset() {
+  const ov = selectedOverlay();
+  if (!ov || ov.kind !== 'image') return;
+  pushHistory();
+  const a = assets.get(ov.assetId);
+  ov.width = a && a.sticker ? 0.26 : 0.8;
+  ov.x = 0.5; ov.y = 0.26;
+  afterClipViewChange(null);
+  renderRight();
+  toast('↺ 크기·위치를 처음대로 되돌렸어요', 'ok');
+}
+
+/* ---- 미리보기 아래 조절 막대 ---- */
+function photoBarTarget() {
+  const ov = selectedOverlay();
+  if (ov && ov.kind === 'image') return { type: 'overlay', ov };
+  const c = visiblePhotoClip();
+  if (c) return { type: 'clip', c };
+  return null;
+}
+let photoBarSig = '';
+function syncPhotoBar() {
+  const bar = document.getElementById('photoBar');
+  if (!bar) return;
+  const t = (state.playing || exporting) ? null : photoBarTarget();   /* 재생·내보내기 중에는 사진을 가리지 않는다 */
+  if (!t) {
+    if (!bar.hidden) { bar.hidden = true; photoBarSig = ''; }
+    return;
+  }
+  const ov = t.type === 'overlay' ? t.ov : null;
+  const c = t.type === 'clip' ? t.c : null;
+  const fitNow = c ? clipView(c).fit : 'cover';
+  const pctNum = c ? Math.round(clipView(c).zoom * 100) : Math.round((ov.width || 0.3) * 100);
+  const sig = (c ? c.id : ov.id) + '|' + pctNum + '|' + fitNow;
+  if (sig === photoBarSig && !bar.hidden) return;
+  photoBarSig = sig;
+  bar.hidden = false;
+  const val = document.getElementById('pbVal');
+  if (val) val.textContent = pctNum + '%';
+  const btnCover = bar.querySelector('[data-pb=cover]');
+  const btnContain = bar.querySelector('[data-pb=contain]');
+  if (btnCover) btnCover.classList.toggle('on', fitNow === 'cover');
+  if (btnContain) btnContain.classList.toggle('on', fitNow === 'contain');
+  const hue = document.getElementById('pbWho');
+  if (hue) hue.textContent = c ? (c.kind === 'video' ? '영상' : '사진') : '그림';
+}
+function bindPhotoBar() {
+  const bar = document.getElementById('photoBar');
+  if (!bar || bar.dataset.bound) return;
+  bar.dataset.bound = '1';
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('[data-pb]');
+    if (!b) return;
+    e.preventDefault();
+    const act = b.dataset.pb;
+    const t = photoBarTarget();
+    if (!t) return;
+    if (act === 'in') { t.type === 'clip' ? clipZoomBy(1.2) : overlaySizeBy(1.2); }
+    else if (act === 'out') { t.type === 'clip' ? clipZoomBy(1 / 1.2) : overlaySizeBy(1 / 1.2); }
+    else if (act === 'cover') { t.type === 'clip' ? clipSetFit('cover') : overlaySetFit('cover'); }
+    else if (act === 'contain') { t.type === 'clip' ? clipSetFit('contain') : overlaySetFit('contain'); }
+    else if (act === 'reset') { t.type === 'clip' ? clipViewReset() : overlayViewReset(); }
+    syncPhotoBar();
+  });
+}
 
 /* ---------------- files · drop ---------------- */
 /* ---------------- files · drop ----------------
@@ -6123,6 +6513,7 @@ function bindCommon() {
   $('#btnUndo').addEventListener('click', undo);
   $('#btnRedo').addEventListener('click', redo);
   $('#btnFullscreen').addEventListener('click', toggleFullscreen);
+  bindPhotoBar();          /* v20: 사진 크기·위치 조절 막대 */
   ['#btnSample', '#btnSample2'].forEach(s => { const el = $(s); if (el) el.addEventListener('click', loadSample); });
   $('#btnExport').addEventListener('click', startExport);
   trackVideo.addEventListener('click', e => {
@@ -6141,16 +6532,24 @@ function bindCommon() {
   if (fitBtn) fitBtn.addEventListener('click', () => fitTimeline(true));
   document.addEventListener('fullscreenchange', () => setTimeout(fitPreview, 80));
 }
-function toggleFullscreen() {
-  const el = $('#stage');
-  if (!document.fullscreenElement) {
-    if (el.requestFullscreen) el.requestFullscreen().catch(() => toast('이 브라우저에서는 전체화면을 쓸 수 없어요.', 'warn'));
-    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-    else toast('전체화면을 지원하지 않는 브라우저예요.', 'warn');
-  } else {
-    if (document.exitFullscreen) document.exitFullscreen().catch(() => { });
-    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+function togglePreviewMax(force) {
+  const on = force == null ? !document.body.classList.contains('preview-max') : !!force;
+  document.body.classList.toggle('preview-max', on);
+  const b = $('#btnFullscreen');
+  if (b) {
+    b.textContent = on ? '✕' : '⛶';
+    b.title = on ? '작게 보기 (원래 화면으로)' : '미리보기 크게 보기 (사진을 큰 화면에서 조절)';
+    b.setAttribute('aria-label', on ? '미리보기 작게 보기' : '미리보기 크게 보기');
   }
+  /* 타임라인·도구가 사라진 만큼 캔버스를 다시 맞춘다 */
+  requestAnimationFrame(() => fitPreview());
+  setTimeout(() => { fitPreview(); drawNow(); }, 90);
+  if (on) toast('🔍 미리보기를 크게 폈어요 — 두 손가락으로 확대·축소, 손가락으로 옮기기 · 끝나면 ✕', 'ok');
+  return on;
+}
+function toggleFullscreen() {
+  /* v20: 아이폰 홈 화면 앱에서는 브라우저 전체화면이 막혀 있어, 화면을 직접 크게 펴는 방식으로 바꿨다 */
+  togglePreviewMax();
 }
 
 /* ---------------- keyboard ---------------- */
@@ -6168,6 +6567,9 @@ window.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') { e.preventDefault(); frameStep(1); return; }
   if (e.key === 's' || e.key === 'S') { splitAtPlayhead(); return; }
   if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); return; }
+  if (e.key === 'Escape' && document.body.classList.contains('preview-max')) { togglePreviewMax(false); return; }
+  if (e.key === '+' || e.key === '=') { clipZoomBy(1.2); return; }
+  if (e.key === '-' || e.key === '_') { clipZoomBy(1 / 1.2); return; }
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelected(); }
 });
 
@@ -7408,7 +7810,12 @@ function projectData() {
       id: c.id, kind: c.kind, assetId: c.assetId, name: c.name, duration: c.duration,
       inPoint: c.inPoint || 0, speed: c.speed || 1, volume: c.volume == null ? 1 : c.volume,
       muted: !!c.muted, kb: c.kb || 'none', intro: !!c.intro, ending: !!c.ending,
-      tpl: c.tpl || '', introCfg: c.introCfg || null, poster: c.poster || ''
+      tpl: c.tpl || '', introCfg: c.introCfg || null, poster: c.poster || '',
+      /* v20: 사진마다 조절한 크기·자리(맞춤 방식·배율·이동)도 함께 저장한다 */
+      fit: c.fit === 'contain' ? 'contain' : 'cover',
+      zoom: c.zoom == null ? 1 : c.zoom,
+      panX: c.panX == null ? 0 : c.panX,
+      panY: c.panY == null ? 0 : c.panY
     })),
     overlays: state.overlays.map(o => ({ ...o })),
     audios: state.audios.map(a => ({
@@ -9673,7 +10080,7 @@ async function runAutoMagic() {
 
 /* ---------------- 선생님용 사용법 ---------------- */
 const HELP_STEPS = [
-  { ico: 'frame', t: '사진·영상 올리기', d: '편집 탭에서 <b>＋ 사진 여러 장</b>을 눌러 사진첩에서 한 번에 고르세요. 타임라인 맨 끝 ＋로 더 넣을 수 있어요.' },
+  { ico: 'frame', t: '사진·영상 올리기 · 사진 크기 맞추기', d: '편집 탭에서 <b>＋ 사진 여러 장</b>을 눌러 사진첩에서 한 번에 고르세요. 올린 사진은 <b>크게·작게</b> 바꿀 수 있어요 — 미리보기 아래 막대의 <b>－ ＋</b>, <b>꽉 채우기</b>(화면 꽉 차게) · <b>전체 보이기</b>(사진이 안 잘리게 다 보이게) · <b>↺ 원래대로</b>. 사진이 작아 보이면 <b>⛶</b>로 미리보기를 화면 가득 페 보세요.' },
   { ico: 'gift', t: '포스터 템플릿 14종으로 표지부터', d: '템플릿 탭 맨 위 <b>🖼️ 포스터 템플릿</b>에 졸업여행·크리스마스·키즈카페·새해·졸업식·설날·샬레동물원 포스터가 <b>세로 9:16 7장 · 가로 16:9 7장</b> 있어요. 그림을 톡 누르면 그대로 <b>4초 표지 장면</b>이 타임라인 맨 앞에 들어가고, 주제에 맞는 배경음악도 함께 깔려요.' },
   { ico: 'wand', t: '자동 완성 · 첫 소개화면 · 엔딩', d: '<b>✨ 1분 자동 완성</b>을 누르면 소개화면·2.5초 사진·페이드·BGM·이름표가 한 번에 들어가요. 직접 만들려면 <b>첫 소개화면</b>·<b>엔딩 인사</b>를 쓰세요.' },
   { ico: 'text', t: '자막 · 스티커 · 얼굴 모자이크', d: '자막 탭에서 <b>자주 쓰는 문구</b>를 톡 누르면 바로 들어가요. 이미지 탭의 스티커, 효과 탭의 <b>모자이크</b>로 아이 얼굴을 가릴 수 있어요.' },
@@ -9685,6 +10092,9 @@ const HELP_STEPS = [
 const HELP_TIPS = [
   '아래 <b>속도·길이</b> 탭에서 버튼만 눌러도 배속과 길이가 바뀌어요 — 드래그가 어려울 때 쓰세요.',
   '클립·자막·음악 블록의 <b>양끝 손잡이</b>를 끌면 길이가 늘어나고 줄어들어요.',
+  '사진이 작거나 잘려 보이면 <b>미리보기에서 두 손가락</b>으로 벌리면 확대, 오므리면 축소돼요. <b>한 손가락</b>으로 끌면 사진 위치가 옮겨요. 사진은 올리면 바로 조절할 수 있고, 아래 막대의 <b>－ 100% ＋</b>·<b>꽉 채우기</b>·<b>전체 보이기</b>·<b>↺ 원래대로</b> 버튼으로도 똑같이 바뀌어요.',
+  '조절한 크기·자리는 그 사진에 저장돼서 <b>재생·미리보기·최근 작업·프로젝트 파일·영상 내보내기</b>에 그대로 나와요. 편집 탭의 <b>사진 크기</b> 슬라이더로 숫자로 맞출 수도 있어요.',
+  '폰에서 사진이 작아 보이면 재생 바 오른쪽 <b>⛶</b>를 누르세요 — 미리보기가 화면 가득 커져서 두 손가락으로 편하게 조절하고, 다 하면 <b>✕</b>로 돌아오면 돼요.',
   '타임라인 음악 블록을 <b>꾹 누르면</b> 바로 삭제돼요 (실행 취소로 되돌릴 수 있어요).',
   '아래 <b>맨 끝 🗑 삭제</b> 탭은 지금 고른 사진·클립·자막·음악을 바로 지웁니다. 사진·클립은 타임라인에서 <b>손가락으로 끌면 순서</b>가 바뀌고, 지우려면 클립 오른쪽 <b>🗑</b> 또는 아래 <b>🗑 삭제</b> 탭을 눌러요.',
   '사진 클립을 톡 눌러 고르면 오른쪽에 <b>노란 손잡이</b>가 생겨요. 끌면 사진 길이가 <b>0.5초~60초</b> 안에서 늘어나거나 줄어들어요.',
@@ -10019,6 +10429,60 @@ function boot() {
       busy: () => posterBusy,
       byRatio: r => POSTER_TEMPLATES.filter(p => p.ratio === r).map(p => p.key),
       hint: key => { const p = posterById(key); return !p ? '' : (p.ratio === state.ratio ? 'same' : 'diff'); }
+    },
+    /* ---- v20: 사진 크기·확대축소 · 미리보기 크게 보기 ---- */
+    v20: {
+      target: () => {
+        const t = photoBarTarget();
+        if (!t) return null;
+        return t.type === 'clip'
+          ? { type: 'clip', id: t.c.id, view: clipView(t.c) }
+          : { type: 'overlay', id: t.ov.id, width: t.ov.width, x: t.ov.x, y: t.ov.y };
+      },
+      view: () => (clipViewTarget() ? clipView(clipViewTarget()) : null),
+      zoomBy: clipZoomBy, fit: clipSetFit, reset: clipViewReset,
+      /** 사진이 캔버스에서 실제로 차지하는 사각형(비율) — 화면에 얼마나 크게 보이는지 확인용 */
+      rect: () => {
+        const c = clipViewTarget();
+        const size = clipMediaSize(c);
+        if (!c || !size) return null;
+        const r = clipViewRect(c, canvas.width, canvas.height, size.w, size.h, kbZoomAt(c, state.time));
+        return { x: r.x / canvas.width, y: r.y / canvas.height, w: r.w / canvas.width, h: r.h / canvas.height,
+                 pixW: r.w, pixH: r.h, canvasW: canvas.width, canvasH: canvas.height };
+      },
+      bar: () => {
+        const b = document.getElementById('photoBar');
+        if (!b) return { exists: false };
+        const r = b.getBoundingClientRect();
+        return { exists: true, hidden: b.hidden, w: Math.round(r.width), h: Math.round(r.height),
+                 val: (document.getElementById('pbVal') || {}).textContent || '',
+                 buttons: [...b.querySelectorAll('[data-pb]')].map(x => ({ act: x.dataset.pb, w: Math.round(x.getBoundingClientRect().width), h: Math.round(x.getBoundingClientRect().height) })) };
+      },
+      previewMax: on => togglePreviewMax(on),
+      previewMaxOn: () => document.body.classList.contains('preview-max'),
+      canvasCss: () => { const r = canvas.getBoundingClientRect(); return { w: r.width, h: r.height }; },
+      zoomRange: { min: CLIP_ZOOM_MIN, max: CLIP_ZOOM_MAX },
+      overlayRect: () => {
+        const ov = selectedOverlay();
+        if (!ov || ov.kind !== 'image') return null;
+        const m = overlayMetrics(ctx, canvas.width, canvas.height, metricsSource(ov));
+        return { w: m.w / canvas.width, h: m.h / canvas.height };
+      },
+      defaultOverlayWidth: () => 0.8,
+      /* 내보내기와 같은 함수로 그린 픽셀을 재는 도우미(배율이 영상에 반영되는지 확인) */
+      paintRatio: (W, H) => {
+        const c = clipViewTarget();
+        const size = clipMediaSize(c);
+        if (!c || !size) return null;
+        const cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const g = cv.getContext('2d');
+        drawClipPhoto(g, W, H, (c.kind === 'video' ? ensureVideoEl(c) : assets.get(c.assetId).el), size.w, size.h, c, 1);
+        const d = g.getImageData(0, 0, W, H).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 8) n++;
+        return n / (W * H);
+      }
     }
   };
 }
