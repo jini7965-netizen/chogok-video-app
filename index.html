@@ -552,36 +552,65 @@ label.chip.chk.mute-track.on{border-color:#ff8fa3; background:#3a1720; color:#ff
 }
 @media (max-width:900px){
   body{overflow:auto; height:auto; min-height:100%; display:block}
-  .topbar{padding:7px 12px; min-height:48px; gap:8px}
+  .topbar{padding:4px 12px; min-height:44px; gap:8px}
   .brand b{font-size:13px}
   .logo{width:30px;height:30px;border-radius:9px;font-size:15px}
   .top-actions{gap:6px}
   .top-actions .btn{padding:7px 9px; font-size:11px}
   #btnSample span{display:none}
-  .studio{display:flex; flex-direction:column; min-height:calc(100vh - 48px)}
+  .studio{display:flex; flex-direction:column; min-height:calc(100vh - 44px)}
   .stage{display:block; flex:0 0 auto}
   .stage-inner{height:min(47vh,382px); padding:8px 12px 2px}
-  .transport{padding:5px 8px 7px; gap:4px}
-  .transport .tbtn{height:30px; min-width:30px; padding:0 6px; font-size:11px}
-  .transport .tbtn.play{width:40px; height:34px}
-  .transport .tbtn.icon{width:30px}
+  .transport{padding:2px 8px 3px; gap:4px}
+  .transport .tbtn{height:28px; min-width:28px; padding:0 5px; font-size:11px}
+  .transport .tbtn.play{width:36px; height:32px}
+  .transport .tbtn.icon{width:28px}
   .clock{font-size:10.5px; margin-left:2px}
-  .timeline{height:172px; flex:0 0 auto}
-  .tl-top{padding:4px 10px 3px}
+  /* ---------- v22: 타임라인 세로를 크게 줄인다(172 → 126) ----------
+     눈금자·세 트랙·간격을 슬림하게. 트랙은 손가락으로 톡 누르고 끌 수 있는
+     높이(영상 32 · 자막·이미지 28 · 음악 20)는 그대로 남긴다. */
+  .timeline{height:126px; flex:0 0 auto}
+  .tl-top{padding:2px 10px 1px; gap:7px}
+  .tl-title{font-size:10.5px}
+  .tl-toggle{padding:2px 8px; font-size:10px}
+  .tl-fit{padding:2px 8px; font-size:9.5px}
   .tl-hint{display:none}
-  .tl-labels{flex:0 0 56px; padding:0 4px 4px; font-size:8.5px}
+  .tl-labels{flex:0 0 56px; padding:0 4px 2px; font-size:8.5px; gap:2px}
   .tl-labels>div{padding-left:2px}
-  .tools-panel{height:146px; flex:0 0 auto; padding:8px 10px 6px}
-  /* 도구 패널을 접으면(✓ 확인 후) 남는 세로 공간을 타임라인이 채운다 */
-  body.tools-folded .timeline:not(.tl-collapsed){flex:1 1 auto; height:auto; min-height:172px}
+  .tl-labels .ruler-label{height:13px; font-size:8px}
+  .tl-labels>div:nth-child(2){height:32px}
+  .tl-labels>div:nth-child(3){height:28px}
+  .tl-labels>div:nth-child(4){height:20px}
+  .ruler{height:13px; margin-bottom:2px}
+  .ruler .tick{height:3px}
+  .ruler .tick.major{height:6px}
+  .ruler .lab{bottom:1px; font-size:8px}
+  .track{margin-bottom:2px}
+  .track[data-track=video]{height:32px}
+  .track[data-track=overlay]{height:28px}
+  .track[data-track=audio]{height:20px}
+  .clip-name{left:5px; top:2px; font-size:9.5px}
+  .clip-badges{left:4px; bottom:1px}
+  .badge{font-size:7.5px; padding:0 4px}
+  .tl-add{top:1px; height:30px; width:34px; font-size:17px}
+  .ov-block{height:12px; padding:0 5px; font-size:8.5px}
+  .audio-block{padding:0 16px 0 6px; font-size:9.5px}
+  .track-empty{font-size:9.5px}
+  /* 자막·음악 길이 조절 손잡이도 슬림한 트랙에 맞춰 조금 짧게 — 옆 줄 블록을 가리지 않게 */
+  .trim-handle{top:-3px; bottom:-3px}
+  .trim-handle:before{height:18px}
+  .tools-panel{height:124px; flex:0 0 auto; padding:6px 10px 5px}
+  /* 도구 패널을 접으면(✓ 확인 후) 남는 세로 공간은 미리보기 창이 가져간다(편집 화면) */
+  body.tools-folded .timeline:not(.tl-collapsed){flex:1 1 auto; height:auto; min-height:126px}
   body.tools-folded .toolbox{flex:0 0 auto}
-  .panel-actions{margin:0 -10px 7px; padding:8px 10px 7px; gap:6px}
+  .panel-actions{margin:0 -10px 5px; padding:5px 10px 5px; gap:6px}
   .tools-panel.has-actions, body[data-panel-tab=text] .tools-panel.has-actions,
   body[data-panel-tab=music] .tools-panel.has-actions, body[data-panel-tab=image] .tools-panel.has-actions{padding-top:0}
-  .panel-actions .pill{min-height:30px; padding:5px 10px; font-size:11.5px}
-  .panel-actions .pill.ok{padding:5px 15px; font-size:12.5px}
+  .panel-actions .pill{min-height:28px; padding:4px 10px; font-size:11px}
+  .panel-actions .pill.ok{padding:4px 14px; font-size:12px}
   .panel-actions .hint-inline{display:none}
-  .tool-row{gap:5px; margin-bottom:6px}
+  .tool-row{gap:4px; margin-bottom:4px; min-height:22px}
+  .tools-panel .pill{min-height:28px; padding:4px 8px; font-size:10.5px}
   .tool-label{min-width:34px}
   .tt-area{flex:1 1 100%; min-width:0}
   .music-row{max-width:none}
@@ -611,10 +640,10 @@ label.chip.chk.mute-track.on{border-color:#ff8fa3; background:#3a1720; color:#ff
   body[data-panel-tab=image] .sticker-mini{gap:7px}
   body[data-panel-tab=image] .sticker-mini button{width:50px; height:50px}
   .toolbox{display:flex; flex-direction:column; flex:1 1 auto; min-height:0; background:var(--panel)}
-  .tabbar{flex:0 0 auto; height:calc(46px + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom); margin-top:auto; position:sticky; bottom:0; z-index:9; box-shadow:0 -10px 26px rgba(0,0,0,.45)}
+  .tabbar{flex:0 0 auto; height:calc(44px + env(safe-area-inset-bottom)); padding-bottom:env(safe-area-inset-bottom); margin-top:auto; position:sticky; bottom:0; z-index:9; box-shadow:0 -10px 26px rgba(0,0,0,.45)}
   .tabbar button.tab{font-size:9.5px}
   .tabbar button.tab .ico{font-size:14px}
-  .toast{top:56px; font-size:11px}
+  .toast{top:calc(52px + var(--sat)); font-size:11px}
   .zoom{display:none}
 }
 @media (max-width:420px){
@@ -756,7 +785,7 @@ body[data-panel-tab=speed] .tools-panel.collapsed{height:0; padding-top:0; paddi
 @media (max-width:900px){
   /* 타임라인은 펴 둔 채(클립을 보며), 도구 영역만 속도·길이 조작에 맞게 넓힌다 */
   body[data-panel-tab=speed] .stage-inner{height:min(24vh,210px)}
-  body[data-panel-tab=speed] .timeline{height:152px; min-height:152px}
+  body[data-panel-tab=speed] .timeline{height:126px; min-height:126px}
   body[data-panel-tab=speed] .tools-panel{height:clamp(232px,40vh,336px); padding:9px 10px 10px}
   body[data-panel-tab=speed] .tool-row{gap:6px; margin-bottom:5px; min-height:24px}
   body[data-panel-tab=speed] .tools-panel .pill{min-height:28px; padding:5px 9px; font-size:11px}
@@ -993,8 +1022,8 @@ canvas#preview{-webkit-touch-callout:none}
 .add-menu button b{font-size:13.5px; font-weight:800}
 .add-menu button i{font-style:normal; font-weight:600; font-size:11px; color:#9aa3b5}
 @media (max-width:900px){
-  .topbar{padding-top:calc(7px + env(safe-area-inset-top)); min-height:calc(48px + env(safe-area-inset-top))}
-  .studio{min-height:calc(100vh - 48px - env(safe-area-inset-top)); min-height:calc(100dvh - 48px - env(safe-area-inset-top))}
+  .topbar{padding-top:calc(4px + env(safe-area-inset-top)); min-height:calc(44px + env(safe-area-inset-top))}
+  .studio{min-height:calc(100vh - 44px - env(safe-area-inset-top)); min-height:calc(100dvh - 44px - env(safe-area-inset-top))}
   /* v20: 사진이 화면에 크게 보이도록 미리보기 자리를 조금 더 준다(43vh/350 → 47vh/382) */
   .stage-inner{height:min(47vh,382px)}
 }
@@ -1100,7 +1129,7 @@ canvas#preview{-webkit-touch-callout:none}
 .photobar-slot{flex:0 0 auto; display:flex; align-items:center; justify-content:center}
 .photo-bar{
   position:relative; z-index:6; display:flex; align-items:center; gap:5px; flex-wrap:nowrap; justify-content:center;
-  width:max-content; max-width:calc(100vw - 12px); margin:3px auto 2px; padding:4px 7px; border-radius:12px;
+  width:max-content; max-width:calc(100vw - 12px); margin:2px auto 1px; padding:2px 6px; border-radius:12px;
   background:rgba(10,13,20,.9); border:1px solid rgba(139,108,255,.55);
   box-shadow:0 6px 16px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);
   backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
@@ -1118,8 +1147,8 @@ canvas#preview{-webkit-touch-callout:none}
 .pb-btn:active{transform:scale(.96)}
 .pb-btn.on{border-color:var(--gold); background:#2a2216; color:#ffe6a8}
 @media (max-width:420px){
-  .photo-bar{gap:4px; padding:3px 5px}
-  .pb-btn{min-height:34px; min-width:32px; padding:0 7px; font-size:11.5px}
+  .photo-bar{gap:4px; padding:2px 5px}
+  .pb-btn{min-height:30px; min-width:30px; padding:0 7px; font-size:11px}
   .pb-btn.wide{font-size:10.5px; padding:0 7px}
   .pb-val{min-width:38px; font-size:11px}
   .pb-who{display:none}
@@ -1155,33 +1184,45 @@ body.preview-max #btnFullscreen{border-color:var(--gold); color:#ffe6a8}
 .pv-mode:active{transform:scale(.96)}
 @media (max-width:900px){
   /* 사진 조절 막대 줄: 막대가 뜨는 동안(재생 중 포함) 높이를 잡아 두어 화면이 흔들리지 않게 */
-  .has-photo-bar .photobar-slot{height:46px}
+  .has-photo-bar .photobar-slot{height:40px}
   /* 미리보기 바로 아래에 막대 줄이 생기는 다른 탭: 도구 패널 높이에서 그만큼 덜어 화면 밖으로 밀리지 않게 */
-  body.has-photo-bar[data-panel-tab=text] .tools-panel{height:clamp(230px,calc(50vh - 46px),430px)}
+  body.has-photo-bar[data-panel-tab=text] .tools-panel{height:clamp(230px,calc(50vh - 40px),430px)}
   body.has-photo-bar[data-panel-tab=image] .tools-panel,
   body.has-photo-bar[data-panel-tab=music] .tools-panel,
   body.has-photo-bar[data-panel-tab=effect] .tools-panel,
-  body.has-photo-bar[data-panel-tab=template] .tools-panel{height:clamp(200px,calc(46vh - 46px),380px)}
-  body.has-photo-bar[data-panel-tab=speed] .tools-panel{height:clamp(200px,calc(40vh - 46px),336px)}
+  body.has-photo-bar[data-panel-tab=template] .tools-panel{height:clamp(200px,calc(46vh - 40px),380px)}
+  body.has-photo-bar[data-panel-tab=speed] .tools-panel{height:clamp(200px,calc(40vh - 40px),336px)}
 }
 @media (max-width:480px){
-  /* 휴대폰 편집(통합) 화면: 미리보기 창 + 막대 줄 + 재생 바 높이를 합쳐 고정 → 화면이 흔들리지 않는다.
-     화면에 맞게: 100dvh 에서 위·아래 안전영역(--sat/--sab)과 고정 높이(48 + 타임라인 172 + 도구 187 = 413)를 뺀 만큼.
-     → 아이폰 홈 화면 앱(상태바 47 + 홈바 34)에서도 재생 바·타임라인·하단 탭이 잘리지 않는다. */
-  body:not([data-panel-tab]):not(.preview-max) .stage{display:flex; flex-direction:column; flex:0 0 auto;
-    height:min(52vh,431px); height:clamp(250px,calc(100dvh - 413px - var(--sat) - var(--sab)),431px)}
-  /* ✓ 확인으로 도구를 접으면 남는 공간을 타임라인(172px 그대로)이 아니라 미리보기 창이 크게 가져간다 */
-  body.tools-folded:not([data-panel-tab]):not(.preview-max) .stage{
-    height:min(calc(100vh - 267px),640px); height:clamp(250px,calc(100dvh - 267px - var(--sat) - var(--sab)),640px)}
-  body.tools-folded:not([data-panel-tab]):not(.preview-max) .timeline:not(.tl-collapsed){flex:0 0 auto; height:172px; min-height:172px}
+  /* v22: 휴대폰 편집(통합) 화면은 남는 세로 공간을 미리보기 창이 모두 가져간다.
+     100dvh 에서 상단바(44 + 안전영역)를 뺀 만큼이 편집 화면 높이고, 그 안에서
+     타임라인(126)·도구 패널(124)·하단 탭(44 + 홈바)을 뺀 나머지가 윗부분 미리보기 창이 된다.
+     → 기기 높이가 달라도, ✓ 확인으로 도구를 접어도 미리보기가 저절로 그만큼 커지고
+       재생 바·타임라인·하단 탭이 잘리거나 아래가 비지 않는다. */
+  body:not([data-panel-tab]):not(.preview-max){overflow:hidden}
+  body:not([data-panel-tab]):not(.preview-max) .studio{
+    display:flex; flex-direction:column; height:calc(100dvh - 44px - var(--sat)); min-height:0; overflow:hidden}
+  body:not([data-panel-tab]):not(.preview-max) .stage{display:flex; flex-direction:column; flex:1 1 auto; height:auto; min-height:220px}
+  body:not([data-panel-tab]):not(.preview-max) .timeline{flex:0 0 auto; height:126px; min-height:126px}
+  body:not([data-panel-tab]):not(.preview-max) .toolbox{flex:0 0 auto; min-height:0}
   body:not([data-panel-tab]):not(.preview-max) .stage-inner{flex:1 1 auto; height:auto; min-height:0; padding:0}
-  body:not([data-panel-tab]):not(.preview-max) .photobar-slot{height:46px}
+  body:not([data-panel-tab]):not(.preview-max) .photobar-slot{height:40px}
   body:not([data-panel-tab]):not(.preview-max) .transport{flex:0 0 auto}
   /* 위 미리보기 창이 화면 가로 100% — 좌우 둥근 모서리·그림자 없이 가장자리까지 */
   .preview-wrap.fill{position:relative; display:block; width:100%; height:100%; max-width:none; max-height:none; overflow:hidden; border-radius:0}
   .preview-wrap.fill canvas#preview{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:0; box-shadow:none}
   .preview-wrap.fill .empty-hint{border-radius:0}
   .preview-wrap.fill .preview-hud{left:8px; top:8px}
+}
+/* ============================================================
+   v22 — 슬림해진 타임라인(32/28/20)에 맞춘 마무리. 이 파일 뒤쪽에서 정의된 기본값
+   (.tl-add · .trim-handle)을 휴대폰·태블릿에서 다시 덮는다(같은 선택자, 나중 규칙 우선).
+   ============================================================ */
+@media (max-width:900px){
+  .tl-add{top:1px; height:30px; width:34px; font-size:17px}
+  .trim-handle{top:-3px; bottom:-3px}
+  .trim-handle:before{height:18px}
+  .ov-block.narrow .trim-handle:before, .audio-block.narrow .trim-handle:before{height:15px}
 }
 </style>
 </head>
@@ -1373,7 +1414,7 @@ body.preview-max #btnFullscreen{border-color:var(--gold); color:#ffe6a8}
   <div class="modal-card help-card">
     <button class="modal-x" id="btnHelpClose" aria-label="닫기">×</button>
     <h2>초곡샬레 선생님 1분 사용법</h2>
-    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v21</span></p>
+    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v22</span></p>
     <ol class="help-steps" id="helpSteps"></ol>
     <div class="help-tipbox">
       <b>자주 쓰는 손동작</b>
@@ -3787,14 +3828,16 @@ function renderTimeline() {
     + (state.clips.length ? '' : `<div class="track-empty">영상·사진을 끌어다 놓거나 샘플 클립으로 시작해 보세요</div>`);
 
   /* overlay track — 겹치는 자막·스티커는 레인을 나눠 모두 보이게 */
-  const LANE_H = 14, LANE_TOP = 2;
+  /* v22: 휴대폰 타임라인이 슬림해져 자막·이미지 트랙이 28px — 레인 2줄(12px)로 나눠 겹침을 피한다 */
+  const LANE_H = window.innerWidth <= 900 ? 12 : 14, LANE_TOP = 2;
+  const LANE_MAX = LANE_H === 12 ? 1 : 2;
   const laneEnds = [];
   const laned = state.overlays.map((o, i) => ({ o, i }))
     .sort((a, b) => (a.o.start - b.o.start) || a.i - b.i)
     .map(({ o }) => {
       let lane = 0;
-      while (lane < 3 && laneEnds[lane] != null && laneEnds[lane] > o.start + 0.001) lane++;
-      lane = Math.min(lane, 2);
+      while (lane <= LANE_MAX && laneEnds[lane] != null && laneEnds[lane] > o.start + 0.001) lane++;
+      lane = Math.min(lane, LANE_MAX);
       laneEnds[lane] = Math.max(laneEnds[lane] || 0, o.end);
       return { o, lane };
     });
@@ -10194,7 +10237,7 @@ async function runAutoMagic() {
 
 /* ---------------- 선생님용 사용법 ---------------- */
 const HELP_STEPS = [
-  { ico: 'frame', t: '사진·영상 올리기 · 사진 크기 맞추기', d: '편집 탭에서 <b>＋ 사진 여러 장</b>을 눌러 사진첩에서 한 번에 고르세요. 휴대폰에서는 윗부분 미리보기 창이 <b>화면 너비에 꽉 차게</b> 크게 보여요. 올린 사진은 <b>크게·작게</b> 바꿀 수 있어요 — 미리보기 <b>바로 아래 줄</b> 막대의 <b>－ ＋</b>, <b>꽉 채우기</b>(화면 꽉 차게) · <b>전체 보이기</b>(사진이 안 잘리게 다 보이게) · <b>↺ 원래대로</b>. 9:16 틀 전체(위·아래까지)를 보려면 미리보기 오른쪽 위 <b>⤢ 전체 프레임</b>을 누르고, 더 크게 보려면 <b>⛶</b>를 누르세요.' },
+  { ico: 'frame', t: '사진·영상 올리기 · 사진 크기 맞추기', d: '편집 탭에서 <b>＋ 사진 여러 장</b>을 눌러 사진첩에서 한 번에 고르세요. 휴대폰에서는 윗부분 미리보기 창이 <b>화면 너비에 꽉 차게</b> 크게 보여요(v22: 타임라인과 도구 줄을 슬림하게 줄여 미리보기 창이 <b>더 넓어졌어요</b>). 올린 사진은 <b>크게·작게</b> 바꿀 수 있어요 — 미리보기 <b>바로 아래 줄</b> 막대의 <b>－ ＋</b>, <b>꽉 채우기</b>(화면 꽉 차게) · <b>전체 보이기</b>(사진이 안 잘리게 다 보이게) · <b>↺ 원래대로</b>. 9:16 틀 전체(위·아래까지)를 보려면 미리보기 오른쪽 위 <b>⤢ 전체 프레임</b>을 누르고, 더 크게 보려면 <b>⛶</b>를 누르세요.' },
   { ico: 'gift', t: '포스터 템플릿 14종으로 표지부터', d: '템플릿 탭 맨 위 <b>🖼️ 포스터 템플릿</b>에 졸업여행·크리스마스·키즈카페·새해·졸업식·설날·샬레동물원 포스터가 <b>세로 9:16 7장 · 가로 16:9 7장</b> 있어요. 그림을 톡 누르면 그대로 <b>4초 표지 장면</b>이 타임라인 맨 앞에 들어가고, 주제에 맞는 배경음악도 함께 깔려요.' },
   { ico: 'wand', t: '자동 완성 · 첫 소개화면 · 엔딩', d: '<b>✨ 1분 자동 완성</b>을 누르면 소개화면·2.5초 사진·페이드·BGM·이름표가 한 번에 들어가요. 직접 만들려면 <b>첫 소개화면</b>·<b>엔딩 인사</b>를 쓰세요.' },
   { ico: 'text', t: '자막 · 스티커 · 얼굴 모자이크', d: '자막 탭에서 <b>자주 쓰는 문구</b>를 톡 누르면 바로 들어가요. 이미지 탭의 스티커, 효과 탭의 <b>모자이크</b>로 아이 얼굴을 가릴 수 있어요.' },
@@ -10215,7 +10258,7 @@ const HELP_TIPS = [
   '아래 <b>맨 끝 🗑 삭제</b> 탭은 지금 고른 사진·클립·자막·음악을 바로 지웁니다. 사진·클립은 타임라인에서 <b>손가락으로 끌면 순서</b>가 바뀌고, 지우려면 클립 오른쪽 <b>🗑</b> 또는 아래 <b>🗑 삭제</b> 탭을 눌러요.',
   '사진 클립을 톡 눌러 고르면 오른쪽에 <b>노란 손잡이</b>가 생겨요. 끌면 사진 길이가 <b>0.5초~60초</b> 안에서 늘어나거나 줄어들어요.',
   '템플릿 탭에서 <b>크리스마스·새해·설날·생일잔치·키즈카페·자존감 대회·졸업여행·즐거운 하루</b>를 누르면 소개화면·엔딩·자막·스티커·BGM이 한 번에 들어가고, 자막은 자막 탭에서 그대로 고칠 수 있어요.',
-  '편집을 마치고 <b>✓ 확인</b>을 누르면 선택이 풀리고 타임라인이 크게 펴지고, 그만큼 미리보기 창도 더 넓어져요.',
+  '편집을 마치고 <b>✓ 확인</b>을 누르면 선택이 풀리고 도구 줄이 접혀서 윗부분 <b>미리보기 창이 한 번 더 크게</b> 펴져요(v22). 타임라인은 슬림하게 줄어 영상·자막·음악 중 필요한 곳만 보고 조절하면 돼요.',
   '사진·클립을 <b>톡 누르면</b> 그 사진이 골라지면서 타임라인이 부드럽게 옆으로 흘러 <b>그 사진이 화면 맨 앞</b>에 딱 오고, 재생헤드·미리보기도 그 장면으로 바뀌어요. 순서를 바꾸려면 <b>손가락으로 끌어</b> 파란 삽입선 자리에 놓거나 편집 탭의 <b>◀ 앞으로 · 뒤로 ▶</b>를 쓰세요. 끌어서 양쪽 끝까지 가면 타임라인이 저절로 따라 흐릅니다.',
   '앱을 닫아도 <b>자동 임시저장</b>돼서 첫 화면의 <b>이어서 편집하기</b>로 돌아올 수 있어요.',
   '내보내기가 끝나면 <b>📤 카톡·앨범으로 보내기</b> 버튼이 생겨요. 누르면 카톡·앨범·에어드롭으로 바로 보낼 수 있어요 (기기가 지원하지 않으면 <b>파일 다운로드</b>만 보여요).',
@@ -10614,6 +10657,19 @@ function boot() {
         return { fill: wrap.classList.contains('fill'), stage: { x: si.x, y: si.y, w: si.width, h: si.height },
           canvas: { x: cv.x, y: cv.y, w: cv.width, h: cv.height },
           bar: bar.hidden ? null : { x: br.x, y: br.y, w: br.width, h: br.height } }; }
+    },
+    /* ---- v22: 타임라인 축소 · 미리보기 확대 ---- */
+    v22: {
+      layout: () => {
+        const q = s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect();
+          return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), b: Math.round(r.bottom) }; };
+        return { topbar: q('.topbar'), stage: q('.stage'), si: q('.stage-inner'), slot: q('.photobar-slot'),
+          transport: q('.transport'), tl: q('.timeline'), tlTop: q('.tl-top'), tlMain: q('.tl-main'),
+          tracks: [...document.querySelectorAll('.track')].map(t => Math.round(t.getBoundingClientRect().height)),
+          toolbox: q('.toolbox'), panel: q('.tools-panel'), tabbar: q('.tabbar'),
+          dvh: innerHeight, sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth };
+      },
+      lanes: () => [...document.querySelectorAll('#trackOverlay .ov-block')].map(b => Math.round(parseFloat(b.style.top) || 0))
     }
   };
 }
