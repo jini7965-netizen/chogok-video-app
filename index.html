@@ -1095,13 +1095,14 @@ canvas#preview{-webkit-touch-callout:none}
    v20 — 올린 사진 크기·확대 조절 막대 + 미리보기 크게 보기
    · 사진(그림)을 고르면 미리보기 아래에 뜨는 막대 — 버튼만 눌러도 조절된다
    · ⛶ 버튼: 폰에서도 되는 '미리보기 크게 보기'(9:16 화면을 화면 가득)
+   v21 — 막대를 미리보기 창 밖 '미리보기 바로 아래 줄'로 옮겨 사진을 가리지 않는다
    ============================================================ */
+.photobar-slot{flex:0 0 auto; display:flex; align-items:center; justify-content:center}
 .photo-bar{
-  position:absolute; left:50%; bottom:7px; transform:translateX(-50%);
-  z-index:6; display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:center;
-  width:max-content; max-width:calc(100vw - 18px); padding:6px 8px; border-radius:14px;
-  background:rgba(10,13,20,.86); border:1px solid rgba(139,108,255,.55);
-  box-shadow:0 10px 26px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+  position:relative; z-index:6; display:flex; align-items:center; gap:5px; flex-wrap:nowrap; justify-content:center;
+  width:max-content; max-width:calc(100vw - 12px); margin:3px auto 2px; padding:4px 7px; border-radius:12px;
+  background:rgba(10,13,20,.9); border:1px solid rgba(139,108,255,.55);
+  box-shadow:0 6px 16px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);
   backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
 }
 .photo-bar[hidden]{display:none}
@@ -1117,7 +1118,7 @@ canvas#preview{-webkit-touch-callout:none}
 .pb-btn:active{transform:scale(.96)}
 .pb-btn.on{border-color:var(--gold); background:#2a2216; color:#ffe6a8}
 @media (max-width:420px){
-  .photo-bar{gap:4px; padding:5px 6px}
+  .photo-bar{gap:4px; padding:3px 5px}
   .pb-btn{min-height:34px; min-width:32px; padding:0 7px; font-size:11.5px}
   .pb-btn.wide{font-size:10.5px; padding:0 7px}
   .pb-val{min-width:38px; font-size:11px}
@@ -1125,12 +1126,63 @@ canvas#preview{-webkit-touch-callout:none}
 }
 /* 미리보기 크게 보기 — 타임라인·도구를 접고 9:16 화면을 화면 가득(폰에서도 동작) */
 body.preview-max{overflow:hidden}
-body.preview-max .studio{position:fixed; inset:0; z-index:80; background:var(--bg); display:flex; flex-direction:column}
+body.preview-max .studio{position:fixed; inset:0; z-index:80; background:var(--bg); display:flex; flex-direction:column;
+  padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom)}
 body.preview-max .stage{display:flex; flex-direction:column; flex:1 1 auto; min-height:0}
-body.preview-max .stage-inner{flex:1 1 auto; height:auto; min-height:0; padding:6px 8px 2px}
+body.preview-max .stage-inner{flex:1 1 auto; height:auto; min-height:0; padding:0}
 body.preview-max .timeline, body.preview-max .toolbox{display:none}
 body.preview-max .transport{justify-content:center}
 body.preview-max #btnFullscreen{border-color:var(--gold); color:#ffe6a8}
+
+/* ============================================================
+   v21 — 윗부분 미리보기가 화면 너비에 꽉 차게 (휴대폰 390×844)
+   · 편집 화면의 미리보기 창(stage-inner)은 좌우 여백 0 → 화면 가로 100%
+   · 창 채움(preview-wrap.fill): 캔버스를 창 너비에 맞춰 키우고, 9:16처럼 창보다 세로로 긴 틀은
+     가운데 기준으로 위·아래만 잘라 보여 준다(내보내기 비율·캔버스 좌표 계산은 그대로).
+   · 전체 프레임(preview-wrap:not(.fill)): 9:16 틀을 통째로 창 안에 맞춘다(예전과 같은 맞춤).
+   · 사진 조절 막대는 미리보기 바로 아래 '별도 줄'(photobar-slot)에 있어 사진을 가리지 않는다.
+   ============================================================ */
+/* 안전영역(노치·홈바) 높이 — 레이아웃 계산에 쓴다 */
+:root{ --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+.pv-mode{
+  position:absolute; right:8px; top:8px; z-index:5;
+  display:inline-flex; align-items:center; gap:4px; min-height:30px; padding:0 10px;
+  border-radius:999px; border:1px solid rgba(255,255,255,.24); background:rgba(8,10,14,.66);
+  color:#eef2fb; font-family:inherit; font-size:10.5px; font-weight:800; letter-spacing:.1px; white-space:nowrap;
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+}
+.pv-mode[hidden]{display:none}
+.pv-mode:active{transform:scale(.96)}
+@media (max-width:900px){
+  /* 사진 조절 막대 줄: 막대가 뜨는 동안(재생 중 포함) 높이를 잡아 두어 화면이 흔들리지 않게 */
+  .has-photo-bar .photobar-slot{height:46px}
+  /* 미리보기 바로 아래에 막대 줄이 생기는 다른 탭: 도구 패널 높이에서 그만큼 덜어 화면 밖으로 밀리지 않게 */
+  body.has-photo-bar[data-panel-tab=text] .tools-panel{height:clamp(230px,calc(50vh - 46px),430px)}
+  body.has-photo-bar[data-panel-tab=image] .tools-panel,
+  body.has-photo-bar[data-panel-tab=music] .tools-panel,
+  body.has-photo-bar[data-panel-tab=effect] .tools-panel,
+  body.has-photo-bar[data-panel-tab=template] .tools-panel{height:clamp(200px,calc(46vh - 46px),380px)}
+  body.has-photo-bar[data-panel-tab=speed] .tools-panel{height:clamp(200px,calc(40vh - 46px),336px)}
+}
+@media (max-width:480px){
+  /* 휴대폰 편집(통합) 화면: 미리보기 창 + 막대 줄 + 재생 바 높이를 합쳐 고정 → 화면이 흔들리지 않는다.
+     화면에 맞게: 100dvh 에서 위·아래 안전영역(--sat/--sab)과 고정 높이(48 + 타임라인 172 + 도구 187 = 413)를 뺀 만큼.
+     → 아이폰 홈 화면 앱(상태바 47 + 홈바 34)에서도 재생 바·타임라인·하단 탭이 잘리지 않는다. */
+  body:not([data-panel-tab]):not(.preview-max) .stage{display:flex; flex-direction:column; flex:0 0 auto;
+    height:min(52vh,431px); height:clamp(250px,calc(100dvh - 413px - var(--sat) - var(--sab)),431px)}
+  /* ✓ 확인으로 도구를 접으면 남는 공간을 타임라인(172px 그대로)이 아니라 미리보기 창이 크게 가져간다 */
+  body.tools-folded:not([data-panel-tab]):not(.preview-max) .stage{
+    height:min(calc(100vh - 267px),640px); height:clamp(250px,calc(100dvh - 267px - var(--sat) - var(--sab)),640px)}
+  body.tools-folded:not([data-panel-tab]):not(.preview-max) .timeline:not(.tl-collapsed){flex:0 0 auto; height:172px; min-height:172px}
+  body:not([data-panel-tab]):not(.preview-max) .stage-inner{flex:1 1 auto; height:auto; min-height:0; padding:0}
+  body:not([data-panel-tab]):not(.preview-max) .photobar-slot{height:46px}
+  body:not([data-panel-tab]):not(.preview-max) .transport{flex:0 0 auto}
+  /* 위 미리보기 창이 화면 가로 100% — 좌우 둥근 모서리·그림자 없이 가장자리까지 */
+  .preview-wrap.fill{position:relative; display:block; width:100%; height:100%; max-width:none; max-height:none; overflow:hidden; border-radius:0}
+  .preview-wrap.fill canvas#preview{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); border-radius:0; box-shadow:none}
+  .preview-wrap.fill .empty-hint{border-radius:0}
+  .preview-wrap.fill .preview-hud{left:8px; top:8px}
+}
 </style>
 </head>
 <body>
@@ -1156,16 +1208,8 @@ body.preview-max #btnFullscreen{border-color:var(--gold); color:#ffe6a8}
       <div class="preview-wrap" id="previewWrap">
         <canvas id="preview" width="540" height="960"></canvas>
         <div class="preview-hud" id="previewHud"><i class="hud-dot"></i><span id="hudRatio">9:16</span> · <span id="hudTime">00:00.0</span></div>
-        <!-- v20: 고른 사진의 크기·위치를 손가락 없이도 바꿀 수 있는 막대 -->
-        <div class="photo-bar" id="photoBar" hidden>
-          <span class="pb-who" id="pbWho">사진</span>
-          <button type="button" class="pb-btn" data-pb="out" title="작게 보기" aria-label="사진 작게">－</button>
-          <span class="pb-val" id="pbVal">100%</span>
-          <button type="button" class="pb-btn" data-pb="in" title="크게 보기" aria-label="사진 크게">＋</button>
-          <button type="button" class="pb-btn wide" data-pb="cover" title="사진을 화면에 꽉 차게">꽉 채우기</button>
-          <button type="button" class="pb-btn wide" data-pb="contain" title="사진 전체가 다 보이게">전체 보이기</button>
-          <button type="button" class="pb-btn" data-pb="reset" title="처음 크기·자리로">↺ 원래대로</button>
-        </div>
+        <!-- v21: 미리보기 보기 방식 — 화면 너비에 꽉 차게 ↔ 9:16 틀 전체 (휴대폰 편집 화면) -->
+        <button type="button" class="pv-mode" id="btnPreviewMode" hidden title="9:16 틀 전체 보기">⤢ 전체 프레임</button>
         <div class="empty-hint" id="emptyHint">
           <div class="eh-star">✨</div>
           <b>아직 영상이 없어요</b>
@@ -1177,6 +1221,18 @@ body.preview-max #btnFullscreen{border-color:var(--gold); color:#ffe6a8}
           <button class="btn sm resume-btn" id="btnResume" hidden>📂 이어서 편집하기 <em id="resumeMeta"></em></button>
           <button class="btn sm resume-btn recent-btn" id="btnRecent" title="최근에 만든 작업 목록 — 이어서 편집·이름 바꾸기·삭제">🗂 최근 작업 <em id="recentHintMeta"></em></button>
         </div>
+      </div>
+    </div>
+    <!-- v21: 사진 크기·위치 조절 막대는 미리보기 바로 아래 '별도 줄'에 둔다 — 사진을 가리지 않는다 -->
+    <div class="photobar-slot" id="photoBarSlot">
+      <div class="photo-bar" id="photoBar" hidden>
+        <span class="pb-who" id="pbWho">사진</span>
+        <button type="button" class="pb-btn" data-pb="out" title="작게 보기" aria-label="사진 작게">－</button>
+        <span class="pb-val" id="pbVal">100%</span>
+        <button type="button" class="pb-btn" data-pb="in" title="크게 보기" aria-label="사진 크게">＋</button>
+        <button type="button" class="pb-btn wide" data-pb="cover" title="사진을 화면에 꽉 차게">꽉 채우기</button>
+        <button type="button" class="pb-btn wide" data-pb="contain" title="사진 전체가 다 보이게">전체 보이기</button>
+        <button type="button" class="pb-btn" data-pb="reset" title="처음 크기·자리로">↺ 원래대로</button>
       </div>
     </div>
     <div class="transport">
@@ -1317,7 +1373,7 @@ body.preview-max #btnFullscreen{border-color:var(--gold); color:#ffe6a8}
   <div class="modal-card help-card">
     <button class="modal-x" id="btnHelpClose" aria-label="닫기">×</button>
     <h2>초곡샬레 선생님 1분 사용법</h2>
-    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v20</span></p>
+    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v21</span></p>
     <ol class="help-steps" id="helpSteps"></ol>
     <div class="help-tipbox">
       <b>자주 쓰는 손동작</b>
@@ -2567,6 +2623,7 @@ function seekTo(t, keepPlaying) {
 function drawNow() {
   drawFrame(ctx, canvas.width, canvas.height, state.time, true);
   syncPhotoBar();          /* v20: 사진 조절 막대를 지금 그리는 클립에 맞춘다 */
+  syncPreviewModeBtn();    /* v21: 미리보기 보기 방식 버튼(전체 프레임 ↔ 꽉 차게) 표시 갱신 */
 }
 function updateTimeUI() {
   const total = totalDuration();
@@ -2677,19 +2734,70 @@ function syncRatioUI() {
   const hud = $('#hudRatio');
   if (hud) hud.textContent = state.ratio;
 }
+/* ============================================================
+   v21 — 윗부분 미리보기를 화면 너비에 꽉 차게
+   · 휴대폰(≤480px)의 편집 화면에서 미리보기 창이 화면 가로 100%를 쓴다.
+   · 창 채움 보기(preview-wrap.fill): 캔버스 폭 = 창 폭, 높이는 영상 비율 그대로.
+     창보다 세로로 긴 틀(9:16 등)은 가운데를 기준으로 위·아래만 잘라 보여 준다.
+     → 내보내기 결과물(9:16·16:9·1:1…)과 캔버스 좌표(540 기준)는 전혀 바뀌지 않는다.
+   · 전체 프레임 보기(previewWhole): 9:16 틀을 통째로 창 안에 맞춘다(예전과 같은 맞춤).
+   · ⛶ 크게 보기(preview-max)에서는 좌우 여백 없이 화면에 맞춰 9:16 틀 전체를 최대한 크게 보여 준다.
+   ============================================================ */
+let previewWhole = false;      /* false = 창에 꽉 차게(기본), true = 9:16 틀 전체 보기 */
+function previewFillActive() {
+  if (document.body.classList.contains('preview-max')) return false;   /* ⛶: 틀 전체를 최대한 크게 */
+  if (window.innerWidth > 480) return false;                          /* 휴대폰에서만 */
+  if (previewWhole) return false;
+  const t = document.body.getAttribute('data-panel-tab');
+  return !t;                                                          /* 통합 편집·비율 화면에서만 */
+}
+function syncPreviewModeBtn() {
+  const b = document.getElementById('btnPreviewMode');
+  if (!b) return;
+  const phone = window.innerWidth <= 480;
+  const max = document.body.classList.contains('preview-max');
+  const empty = !state.clips.length && !state.overlays.length;
+  const hide = !phone || max || empty;
+  if (b.hidden !== hide) b.hidden = hide;
+  const label = previewWhole ? '↔ 꽉 차게 보기' : '⤢ 전체 프레임';
+  if (b.textContent !== label) b.textContent = label;
+  const tip = previewWhole ? '미리보기 창 너비에 꽉 차게 보기' : '9:16 틀 전체(위·아래까지) 보기';
+  if (b.title !== tip) b.title = tip;
+}
+function togglePreviewWhole(force) {
+  previewWhole = force == null ? !previewWhole : !!force;
+  syncPreviewModeBtn();
+  fitPreview();
+  toast(previewWhole ? '⤢ 9:16 틀 전체를 보여 줘요 — 내보내는 영상과 똑같은 화면' : '↔ 화면 너비에 꽉 차게 보여 줘요', 'ok');
+  return previewWhole;
+}
 function fitPreview() {
-  const holder = $('#previewWrap').parentElement;
+  const wrap = $('#previewWrap');
+  const holder = wrap.parentElement;
   if (!holder) return;
-  const cs = getComputedStyle(holder);
-  const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-  const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-  const availW = Math.max(140, holder.clientWidth - padX);
-  const availH = Math.max(200, holder.clientHeight - padY);
   const r = RATIOS[state.ratio];
-  let h = availH, w = h * r.w / r.h;
-  if (w > availW) { w = availW; h = w * r.h / r.w; }
-  canvas.style.width = Math.round(w) + 'px';
-  canvas.style.height = Math.round(h) + 'px';
+  const fill = previewFillActive();
+  wrap.classList.toggle('fill', fill);
+  document.body.classList.toggle('preview-fill', fill);
+  syncPreviewModeBtn();
+  if (fill) {
+    /* 창 너비에 꽉 차게: 캔버스 폭 = 미리보기 창 폭(휴대폰 390px). 높이는 영상 비율 그대로라
+       세로로 긴 9:16은 창보다 길어지고, 창은 가운데를 기준으로 위·아래를 잘라 보여 준다. */
+    const cw = Math.max(140, holder.clientWidth);
+    const ch = Math.round(cw * r.h / r.w);
+    canvas.style.width = cw + 'px';
+    canvas.style.height = ch + 'px';
+  } else {
+    const cs = getComputedStyle(holder);
+    const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+    const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const availW = Math.max(140, holder.clientWidth - padX);
+    const availH = Math.max(200, holder.clientHeight - padY);
+    let h = availH, w = h * r.w / r.h;
+    if (w > availW) { w = availW; h = w * r.h / r.w; }
+    canvas.style.width = Math.round(w) + 'px';
+    canvas.style.height = Math.round(h) + 'px';
+  }
   const iw = 540;
   canvas.width = iw;
   canvas.height = Math.round(iw * r.h / r.w);
@@ -6302,7 +6410,10 @@ let photoBarSig = '';
 function syncPhotoBar() {
   const bar = document.getElementById('photoBar');
   if (!bar) return;
-  const t = (state.playing || exporting) ? null : photoBarTarget();   /* 재생·내보내기 중에는 사진을 가리지 않는다 */
+  /* v21: 막대는 미리보기 바로 아래 '별도 줄'에 있다 — 막대가 뜰 상황이면(재생 중 포함) 그 줄 높이를 잡아 둔다 */
+  const hasSlot = !!photoBarTarget();
+  if (document.body.classList.contains('has-photo-bar') !== hasSlot) document.body.classList.toggle('has-photo-bar', hasSlot);
+  const t = (state.playing || exporting) ? null : photoBarTarget();   /* 재생·내보내기 중에는 막대를 숨긴다 */
   if (!t) {
     if (!bar.hidden) { bar.hidden = true; photoBarSig = ''; }
     return;
@@ -6514,6 +6625,8 @@ function bindCommon() {
   $('#btnRedo').addEventListener('click', redo);
   $('#btnFullscreen').addEventListener('click', toggleFullscreen);
   bindPhotoBar();          /* v20: 사진 크기·위치 조절 막대 */
+  const pvMode = $('#btnPreviewMode');
+  if (pvMode) pvMode.addEventListener('click', () => togglePreviewWhole());   /* v21: 미리보기 꽉 차게 ↔ 전체 프레임 */
   ['#btnSample', '#btnSample2'].forEach(s => { const el = $(s); if (el) el.addEventListener('click', loadSample); });
   $('#btnExport').addEventListener('click', startExport);
   trackVideo.addEventListener('click', e => {
@@ -6541,6 +6654,7 @@ function togglePreviewMax(force) {
     b.title = on ? '작게 보기 (원래 화면으로)' : '미리보기 크게 보기 (사진을 큰 화면에서 조절)';
     b.setAttribute('aria-label', on ? '미리보기 작게 보기' : '미리보기 크게 보기');
   }
+  syncPreviewModeBtn();
   /* 타임라인·도구가 사라진 만큼 캔버스를 다시 맞춘다 */
   requestAnimationFrame(() => fitPreview());
   setTimeout(() => { fitPreview(); drawNow(); }, 90);
@@ -10080,7 +10194,7 @@ async function runAutoMagic() {
 
 /* ---------------- 선생님용 사용법 ---------------- */
 const HELP_STEPS = [
-  { ico: 'frame', t: '사진·영상 올리기 · 사진 크기 맞추기', d: '편집 탭에서 <b>＋ 사진 여러 장</b>을 눌러 사진첩에서 한 번에 고르세요. 올린 사진은 <b>크게·작게</b> 바꿀 수 있어요 — 미리보기 아래 막대의 <b>－ ＋</b>, <b>꽉 채우기</b>(화면 꽉 차게) · <b>전체 보이기</b>(사진이 안 잘리게 다 보이게) · <b>↺ 원래대로</b>. 사진이 작아 보이면 <b>⛶</b>로 미리보기를 화면 가득 페 보세요.' },
+  { ico: 'frame', t: '사진·영상 올리기 · 사진 크기 맞추기', d: '편집 탭에서 <b>＋ 사진 여러 장</b>을 눌러 사진첩에서 한 번에 고르세요. 휴대폰에서는 윗부분 미리보기 창이 <b>화면 너비에 꽉 차게</b> 크게 보여요. 올린 사진은 <b>크게·작게</b> 바꿀 수 있어요 — 미리보기 <b>바로 아래 줄</b> 막대의 <b>－ ＋</b>, <b>꽉 채우기</b>(화면 꽉 차게) · <b>전체 보이기</b>(사진이 안 잘리게 다 보이게) · <b>↺ 원래대로</b>. 9:16 틀 전체(위·아래까지)를 보려면 미리보기 오른쪽 위 <b>⤢ 전체 프레임</b>을 누르고, 더 크게 보려면 <b>⛶</b>를 누르세요.' },
   { ico: 'gift', t: '포스터 템플릿 14종으로 표지부터', d: '템플릿 탭 맨 위 <b>🖼️ 포스터 템플릿</b>에 졸업여행·크리스마스·키즈카페·새해·졸업식·설날·샬레동물원 포스터가 <b>세로 9:16 7장 · 가로 16:9 7장</b> 있어요. 그림을 톡 누르면 그대로 <b>4초 표지 장면</b>이 타임라인 맨 앞에 들어가고, 주제에 맞는 배경음악도 함께 깔려요.' },
   { ico: 'wand', t: '자동 완성 · 첫 소개화면 · 엔딩', d: '<b>✨ 1분 자동 완성</b>을 누르면 소개화면·2.5초 사진·페이드·BGM·이름표가 한 번에 들어가요. 직접 만들려면 <b>첫 소개화면</b>·<b>엔딩 인사</b>를 쓰세요.' },
   { ico: 'text', t: '자막 · 스티커 · 얼굴 모자이크', d: '자막 탭에서 <b>자주 쓰는 문구</b>를 톡 누르면 바로 들어가요. 이미지 탭의 스티커, 효과 탭의 <b>모자이크</b>로 아이 얼굴을 가릴 수 있어요.' },
@@ -10094,12 +10208,14 @@ const HELP_TIPS = [
   '클립·자막·음악 블록의 <b>양끝 손잡이</b>를 끌면 길이가 늘어나고 줄어들어요.',
   '사진이 작거나 잘려 보이면 <b>미리보기에서 두 손가락</b>으로 벌리면 확대, 오므리면 축소돼요. <b>한 손가락</b>으로 끌면 사진 위치가 옮겨요. 사진은 올리면 바로 조절할 수 있고, 아래 막대의 <b>－ 100% ＋</b>·<b>꽉 채우기</b>·<b>전체 보이기</b>·<b>↺ 원래대로</b> 버튼으로도 똑같이 바뀌어요.',
   '조절한 크기·자리는 그 사진에 저장돼서 <b>재생·미리보기·최근 작업·프로젝트 파일·영상 내보내기</b>에 그대로 나와요. 편집 탭의 <b>사진 크기</b> 슬라이더로 숫자로 맞출 수도 있어요.',
-  '폰에서 사진이 작아 보이면 재생 바 오른쪽 <b>⛶</b>를 누르세요 — 미리보기가 화면 가득 커져서 두 손가락으로 편하게 조절하고, 다 하면 <b>✕</b>로 돌아오면 돼요.',
+  '폰 편집 화면의 윗부분 미리보기는 <b>화면 너비에 꽉 차게</b> 보여요. 위·아래가 잘려 보이면 미리보기 오른쪽 위 <b>⤢ 전체 프레임</b>을 눌러 9:16 틀 전체를 보고, 다시 <b>↔ 꽉 차게 보기</b>로 돌아오면 돼요(내보내는 영상은 언제나 9:16 틀 전체 그대로예요).',
+  '재생 바 오른쪽 <b>⛶</b>를 누르면 좌우 여백 없이 <b>9:16 틀 전체</b>가 화면에 최대한 크게 펴져요 — 두 손가락으로 편하게 조절하고, 다 하면 <b>✕</b>로 돌아오면 돼요.',
+  '사진 크기 조절 막대(<b>－ 100% ＋ · 꽉 채우기 · 전체 보이기 · ↺ 원래대로</b>)는 사진을 가리지 않게 <b>미리보기 바로 아래 줄</b>에 따로 있어요.',
   '타임라인 음악 블록을 <b>꾹 누르면</b> 바로 삭제돼요 (실행 취소로 되돌릴 수 있어요).',
   '아래 <b>맨 끝 🗑 삭제</b> 탭은 지금 고른 사진·클립·자막·음악을 바로 지웁니다. 사진·클립은 타임라인에서 <b>손가락으로 끌면 순서</b>가 바뀌고, 지우려면 클립 오른쪽 <b>🗑</b> 또는 아래 <b>🗑 삭제</b> 탭을 눌러요.',
   '사진 클립을 톡 눌러 고르면 오른쪽에 <b>노란 손잡이</b>가 생겨요. 끌면 사진 길이가 <b>0.5초~60초</b> 안에서 늘어나거나 줄어들어요.',
   '템플릿 탭에서 <b>크리스마스·새해·설날·생일잔치·키즈카페·자존감 대회·졸업여행·즐거운 하루</b>를 누르면 소개화면·엔딩·자막·스티커·BGM이 한 번에 들어가고, 자막은 자막 탭에서 그대로 고칠 수 있어요.',
-  '편집을 마치고 <b>✓ 확인</b>을 누르면 선택이 풀리고 타임라인이 크게 펴져요.',
+  '편집을 마치고 <b>✓ 확인</b>을 누르면 선택이 풀리고 타임라인이 크게 펴지고, 그만큼 미리보기 창도 더 넓어져요.',
   '사진·클립을 <b>톡 누르면</b> 그 사진이 골라지면서 타임라인이 부드럽게 옆으로 흘러 <b>그 사진이 화면 맨 앞</b>에 딱 오고, 재생헤드·미리보기도 그 장면으로 바뀌어요. 순서를 바꾸려면 <b>손가락으로 끌어</b> 파란 삽입선 자리에 놓거나 편집 탭의 <b>◀ 앞으로 · 뒤로 ▶</b>를 쓰세요. 끌어서 양쪽 끝까지 가면 타임라인이 저절로 따라 흐릅니다.',
   '앱을 닫아도 <b>자동 임시저장</b>돼서 첫 화면의 <b>이어서 편집하기</b>로 돌아올 수 있어요.',
   '내보내기가 끝나면 <b>📤 카톡·앨범으로 보내기</b> 버튼이 생겨요. 누르면 카톡·앨범·에어드롭으로 바로 보낼 수 있어요 (기기가 지원하지 않으면 <b>파일 다운로드</b>만 보여요).',
@@ -10483,6 +10599,21 @@ function boot() {
         for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 8) n++;
         return n / (W * H);
       }
+    },
+    /* ---- v21: 윗부분 미리보기 꽉 차우기 ---- */
+    v21: {
+      fillOn: () => previewFillActive(),
+      whole: on => togglePreviewWhole(on),
+      wholeOn: () => previewWhole,
+      btn: () => { const b = document.getElementById('btnPreviewMode'); if (!b) return null;
+        const r = b.getBoundingClientRect();
+        return { hidden: b.hidden, text: b.textContent, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; },
+      stage: () => { const si = document.querySelector('.stage-inner').getBoundingClientRect();
+        const cv = canvas.getBoundingClientRect(); const wrap = document.getElementById('previewWrap');
+        const bar = document.getElementById('photoBar'); const br = bar.getBoundingClientRect();
+        return { fill: wrap.classList.contains('fill'), stage: { x: si.x, y: si.y, w: si.width, h: si.height },
+          canvas: { x: cv.x, y: cv.y, w: cv.width, h: cv.height },
+          bar: bar.hidden ? null : { x: br.x, y: br.y, w: br.width, h: br.height } }; }
     }
   };
 }
