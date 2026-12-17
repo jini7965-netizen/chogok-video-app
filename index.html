@@ -1286,7 +1286,6 @@ body.preview-max #btnFullscreen{border-color:var(--gold); color:#ffe6a8}
         <button type="button" class="pb-btn" data-pb="out" title="작게 보기" aria-label="사진 작게">－</button>
         <span class="pb-val" id="pbVal">100%</span>
         <button type="button" class="pb-btn" data-pb="in" title="크게 보기" aria-label="사진 크게">＋</button>
-        <button type="button" class="pb-btn wide" data-pb="cover" title="사진을 화면에 꽉 차게">꽉 채우기</button>
         <button type="button" class="pb-btn wide" data-pb="contain" title="사진 전체가 다 보이게">전체 보이기</button>
         <button type="button" class="pb-btn" data-pb="reset" title="처음 크기·자리로">↺ 원래대로</button>
       </div>
@@ -1429,7 +1428,7 @@ body.preview-max #btnFullscreen{border-color:var(--gold); color:#ffe6a8}
   <div class="modal-card help-card">
     <button class="modal-x" id="btnHelpClose" aria-label="닫기">×</button>
     <h2>초곡샬레 선생님 1분 사용법</h2>
-    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v23</span></p>
+    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v24</span></p>
     <ol class="help-steps" id="helpSteps"></ol>
     <div class="help-tipbox">
       <b>자주 쓰는 손동작</b>
@@ -2233,15 +2232,18 @@ function drawCoverZoom(g, W, H, media, mw, mh, zoom) {
   g.drawImage(media, (W - w) / 2, (H - h) / 2, w, h);
 }
 
-/* ---------------- v20: 올린 사진의 크기·위치 -------------
-   사진·영상 클립마다 fit(꽉 채우기 cover / 전체 보이기 contain)·zoom·panX·panY 를 기억한다.
-   · zoom 1 = 화면에 꽉 차는 기본 크기, 1보다 크면 확대, 작으면 축소
+/* ---------------- v20: 올린 사진의 크기·위치 (v24: 기본은 '전체 보이기') -------------
+   사진·영상 클립마다 fit(전체 보이기 contain / 꽉 채우기 cover)·zoom·panX·panY 를 기억한다.
+   v24: 새로 불러온 사진·영상은 '전체 보이기'(contain)가 기본이다 — fit 을 따로 정하지 않았거나
+        contain 이면 전체 보이기로 그리고, 예전에 '꽉 채우기'(cover)로 저장해 둔 클립만
+        그 설정을 그대로 지켜 꽉 채워 보여 준다.
+   · zoom 1 = 전체 보이기 기본 크기, 1보다 크면 확대, 작으면 축소
    · panX·panY = 화면 기준 -0.5~0.5 만큼 옮긴 위치(사진이 화면보다 큰 쪽만 움직인다)
    미리보기·재생·썸네일·MP4/WebM 내보내기가 모두 이 함수로 그리므로 조절한 값이 그대로 따라간다. */
 const CLIP_ZOOM_MIN = 0.35, CLIP_ZOOM_MAX = 6;
 function clipView(c) {
   return {
-    fit: (c && c.fit === 'contain') ? 'contain' : 'cover',
+    fit: (c && c.fit === 'cover') ? 'cover' : 'contain',
     zoom: clamp(Number(c && c.zoom) || 1, CLIP_ZOOM_MIN, CLIP_ZOOM_MAX),
     panX: clamp(Number(c && c.panX) || 0, -0.5, 0.5),
     panY: clamp(Number(c && c.panY) || 0, -0.5, 0.5)
@@ -3030,6 +3032,8 @@ function addClipFromAsset(asset) {
     speed: 1,
     volume: 1,
     muted: false,
+    /* v24: 새로 불러온 사진·영상은 '전체 보이기'(contain)가 기본 — 처음부터 전체가 다 보인다 */
+    fit: 'contain', zoom: 1, panX: 0, panY: 0,
     duration: isImage ? clamp(photoDefault || 3, 0.5, 60) : Math.max(0.3, asset.duration || 3)
   };
   state.clips.push(clip);
@@ -4190,7 +4194,6 @@ function photoZoomRowHTML(c) {
       ${ctl('크기', rng('clip', 'zoom', CLIP_ZOOM_MIN, CLIP_ZOOM_MAX, 0.05, Math.round(v.zoom * 100) / 100) + valSpan(Math.round(v.zoom * 100) + '%'))}
       <button class="pill" data-act="photoZoomOut" title="조금 작게">－ 작게</button>
       <button class="pill" data-act="photoZoomIn" title="조금 크게">＋ 크게</button>
-      <button class="pill" data-act="photoFitCover" title="사진을 화면에 꽉 차게">화면 꽉 채우기</button>
       <button class="pill" data-act="photoFitContain" title="사진이 잘리지 않게 전체 보이기">사진 전체 보이기</button>
       <button class="pill" data-act="photoViewReset" title="처음 크기·자리로">↺ 원래대로</button>
       <span class="mini-note">미리보기에서 <b>두 손가락</b>으로 확대·축소, <b>한 손가락</b>으로 옮기기 · ⛶ 크게 보기</span>
@@ -4371,7 +4374,7 @@ function imagePanelHTML() {
       <button class="pill" data-act="layerUp">위로</button>
       <button class="pill" data-act="dupOv">복제</button>
       <button class="pill warn" data-act="del">삭제</button>
-    </div>` : `<div class="tool-row"><span class="hint-inline">스티커나 그림을 선택하면 크기·회전·투명도를 조절할 수 있어요. 미리보기에서 <b>두 손가락</b>으로 확대·축소, <b>한 손가락</b>으로 옮기기, 아래 막대의 <b>－ ＋ · 꽉 채우기 · 전체 보이기 · ↺ 원래대로</b>도 같은 동작이에요.</span></div>`;
+    </div>` : `<div class="tool-row"><span class="hint-inline">스티커나 그림을 선택하면 크기·회전·투명도를 조절할 수 있어요. 미리보기에서 <b>두 손가락</b>으로 확대·축소, <b>한 손가락</b>으로 옮기기, 아래 막대의 <b>－ ＋ · 전체 보이기 · ↺ 원래대로</b>도 같은 동작이에요.</span></div>`;
   return `
     <div class="tool-row">
       <span class="tool-label">스티커</span>
@@ -6373,6 +6376,8 @@ function clipSetFit(mode) {
   const c = clipViewTarget();
   if (!c) { toast('미리보기에서 사진을 먼저 골라 주세요', 'warn'); return; }
   pushHistory();
+  /* v24: 조절 막대에서 '꽉 채우기' 버튼을 없앴다 — 사진은 전체 보이기(contain)가 기본이고,
+     더 크게 보려면 ＋·두 손가락 핀치로 확대한다. (예전에 저장한 cover 클립은 그대로 그려 준다.) */
   c.fit = mode === 'contain' ? 'contain' : 'cover';
   c.zoom = 1; c.panX = 0; c.panY = 0;
   afterClipViewChange(c, mode === 'contain'
@@ -6383,8 +6388,9 @@ function clipViewReset() {
   const c = clipViewTarget();
   if (!c) { toast('미리보기에서 사진을 먼저 골라 주세요', 'warn'); return; }
   pushHistory();
-  c.fit = 'cover'; c.zoom = 1; c.panX = 0; c.panY = 0;
-  afterClipViewChange(c, '↺ 사진 크기·위치를 처음대로 되돌렸어요');
+  /* v24: 원래대로 = 처음 상태(전체 보이기 · 100% · 가운데) */
+  c.fit = 'contain'; c.zoom = 1; c.panX = 0; c.panY = 0;
+  afterClipViewChange(c, '↺ 사진 크기·위치를 처음대로 되돌렸어요 — 사진 전체가 다 보여요');
 }
 function startClipDrag(c, p, e) {
   pushHistory();
@@ -6483,7 +6489,9 @@ function syncPhotoBar() {
   }
   const ov = t.type === 'overlay' ? t.ov : null;
   const c = t.type === 'clip' ? t.c : null;
-  const fitNow = c ? clipView(c).fit : 'cover';
+  /* v24: 사진·영상 클립은 '전체 보이기'가 기본이라 막대의 '전체 보이기'가 노란 테두리로 켜져 있다.
+     '꽉 채우기' 버튼은 없앴고, 그림(오버레이)일 때는 맞춤 버튼을 켜지 않는다. */
+  const fitNow = c ? clipView(c).fit : null;
   const pctNum = c ? Math.round(clipView(c).zoom * 100) : Math.round((ov.width || 0.3) * 100);
   const sig = (c ? c.id : ov.id) + '|' + pctNum + '|' + fitNow;
   if (sig === photoBarSig && !bar.hidden) return;
@@ -6491,9 +6499,7 @@ function syncPhotoBar() {
   bar.hidden = false;
   const val = document.getElementById('pbVal');
   if (val) val.textContent = pctNum + '%';
-  const btnCover = bar.querySelector('[data-pb=cover]');
   const btnContain = bar.querySelector('[data-pb=contain]');
-  if (btnCover) btnCover.classList.toggle('on', fitNow === 'cover');
   if (btnContain) btnContain.classList.toggle('on', fitNow === 'contain');
   const hue = document.getElementById('pbWho');
   if (hue) hue.textContent = c ? (c.kind === 'video' ? '영상' : '사진') : '그림';
@@ -6511,7 +6517,6 @@ function bindPhotoBar() {
     if (!t) return;
     if (act === 'in') { t.type === 'clip' ? clipZoomBy(1.2) : overlaySizeBy(1.2); }
     else if (act === 'out') { t.type === 'clip' ? clipZoomBy(1 / 1.2) : overlaySizeBy(1 / 1.2); }
-    else if (act === 'cover') { t.type === 'clip' ? clipSetFit('cover') : overlaySetFit('cover'); }
     else if (act === 'contain') { t.type === 'clip' ? clipSetFit('contain') : overlaySetFit('contain'); }
     else if (act === 'reset') { t.type === 'clip' ? clipViewReset() : overlayViewReset(); }
     syncPhotoBar();
@@ -7988,8 +7993,10 @@ function projectData() {
       inPoint: c.inPoint || 0, speed: c.speed || 1, volume: c.volume == null ? 1 : c.volume,
       muted: !!c.muted, kb: c.kb || 'none', intro: !!c.intro, ending: !!c.ending,
       tpl: c.tpl || '', introCfg: c.introCfg || null, poster: c.poster || '',
-      /* v20: 사진마다 조절한 크기·자리(맞춤 방식·배율·이동)도 함께 저장한다 */
-      fit: c.fit === 'contain' ? 'contain' : 'cover',
+      /* v20: 사진마다 조절한 크기·자리(맞춤 방식·배율·이동)도 함께 저장한다
+         v24: 정하지 않은 클립은 기본값인 전체 보이기(contain)로 저장하고,
+              예전에 '꽉 채우기'(cover)로 저장해 둔 클립만 cover 를 그대로 지킨다 */
+      fit: c.fit === 'cover' ? 'cover' : 'contain',
       zoom: c.zoom == null ? 1 : c.zoom,
       panX: c.panX == null ? 0 : c.panX,
       panY: c.panY == null ? 0 : c.panY
@@ -10257,7 +10264,7 @@ async function runAutoMagic() {
 
 /* ---------------- 선생님용 사용법 ---------------- */
 const HELP_STEPS = [
-  { ico: 'frame', t: '사진·영상 올리기 · 사진 크기 맞추기', d: '편집 탭에서 <b>＋ 사진 여러 장</b>을 눌러 사진첩에서 한 번에 고르세요. 휴대폰에서는 윗부분 미리보기 창이 <b>화면 너비에 꽉 차게</b> 크게 보여요(v23: 타임라인과 도구 줄을 더 슬림하게 줄여 미리보기 창이 <b>한 번 더 넓어졌어요</b>). 올린 사진은 <b>크게·작게</b> 바꿀 수 있어요 — 미리보기 <b>바로 아래 줄</b> 막대의 <b>－ ＋</b>, <b>꽉 채우기</b>(화면 꽉 차게) · <b>전체 보이기</b>(사진이 안 잘리게 다 보이게) · <b>↺ 원래대로</b>. 9:16 틀 전체(위·아래까지)를 보려면 미리보기 오른쪽 위 <b>⤢ 전체 프레임</b>을 누르고, 더 크게 보려면 <b>⛶</b>를 누르세요.' },
+  { ico: 'frame', t: '사진·영상 올리기 · 사진 크기 맞추기', d: '편집 탭에서 <b>＋ 사진 여러 장</b>을 눌러 사진첩에서 한 번에 고르세요. 휴대폰에서는 윗부분 미리보기 창이 <b>화면 너비에 꽉 차게</b> 크게 보여요(v24: 사진을 불러오면 <b>전체 보이기</b>가 기본이라 처음부터 잘리지 않고 다 보여요). 올린 사진은 <b>크게·작게</b> 바꿀 수 있어요 — 미리보기 <b>바로 아래 줄</b> 막대의 <b>－ ＋</b>(20%씩 확대·축소) · <b>전체 보이기</b>(사진이 안 잘리게 다 보이게) · <b>↺ 원래대로</b>(처음 전체 보기로). 9:16 틀 전체(위·아래까지)를 보려면 미리보기 오른쪽 위 <b>⤢ 전체 프레임</b>을 누르고, 더 크게 보려면 <b>⛶</b>를 누르세요.' },
   { ico: 'gift', t: '포스터 템플릿 14종으로 표지부터', d: '템플릿 탭 맨 위 <b>🖼️ 포스터 템플릿</b>에 졸업여행·크리스마스·키즈카페·새해·졸업식·설날·샬레동물원 포스터가 <b>세로 9:16 7장 · 가로 16:9 7장</b> 있어요. 그림을 톡 누르면 그대로 <b>4초 표지 장면</b>이 타임라인 맨 앞에 들어가고, 주제에 맞는 배경음악도 함께 깔려요.' },
   { ico: 'wand', t: '자동 완성 · 첫 소개화면 · 엔딩', d: '<b>✨ 1분 자동 완성</b>을 누르면 소개화면·2.5초 사진·페이드·BGM·이름표가 한 번에 들어가요. 직접 만들려면 <b>첫 소개화면</b>·<b>엔딩 인사</b>를 쓰세요.' },
   { ico: 'text', t: '자막 · 스티커 · 얼굴 모자이크', d: '자막 탭에서 <b>자주 쓰는 문구</b>를 톡 누르면 바로 들어가요. 이미지 탭의 스티커, 효과 탭의 <b>모자이크</b>로 아이 얼굴을 가릴 수 있어요.' },
@@ -10269,11 +10276,11 @@ const HELP_STEPS = [
 const HELP_TIPS = [
   '아래 <b>속도·길이</b> 탭에서 버튼만 눌러도 배속과 길이가 바뀌어요 — 드래그가 어려울 때 쓰세요.',
   '클립·자막·음악 블록의 <b>양끝 손잡이</b>를 끌면 길이가 늘어나고 줄어들어요.',
-  '사진이 작거나 잘려 보이면 <b>미리보기에서 두 손가락</b>으로 벌리면 확대, 오므리면 축소돼요. <b>한 손가락</b>으로 끌면 사진 위치가 옮겨요. 사진은 올리면 바로 조절할 수 있고, 아래 막대의 <b>－ 100% ＋</b>·<b>꽉 채우기</b>·<b>전체 보이기</b>·<b>↺ 원래대로</b> 버튼으로도 똑같이 바뀌어요.',
+  '사진은 불러오면 <b>전체 보이기</b>(사진 전체가 안 잘리게 다 보임)가 기본이에요. 더 크게 보려면 <b>미리보기에서 두 손가락</b>으로 벌리거나 아래 막대의 <b>＋</b>, 작게 보려면 오므리거나 <b>－</b>를 누르세요. <b>한 손가락</b>으로 끌면 사진 위치가 옮겨요. <b>전체 보이기</b>·<b>↺ 원래대로</b>를 누르면 처음 전체 보기로 돌아와요.',
   '조절한 크기·자리는 그 사진에 저장돼서 <b>재생·미리보기·최근 작업·프로젝트 파일·영상 내보내기</b>에 그대로 나와요. 편집 탭의 <b>사진 크기</b> 슬라이더로 숫자로 맞출 수도 있어요.',
   '폰 편집 화면의 윗부분 미리보기는 <b>화면 너비에 꽉 차게</b> 보여요. 위·아래가 잘려 보이면 미리보기 오른쪽 위 <b>⤢ 전체 프레임</b>을 눌러 9:16 틀 전체를 보고, 다시 <b>↔ 꽉 차게 보기</b>로 돌아오면 돼요(내보내는 영상은 언제나 9:16 틀 전체 그대로예요).',
   '재생 바 오른쪽 <b>⛶</b>를 누르면 좌우 여백 없이 <b>9:16 틀 전체</b>가 화면에 최대한 크게 펴져요 — 두 손가락으로 편하게 조절하고, 다 하면 <b>✕</b>로 돌아오면 돼요.',
-  '사진 크기 조절 막대(<b>－ 100% ＋ · 꽉 채우기 · 전체 보이기 · ↺ 원래대로</b>)는 사진을 가리지 않게 <b>미리보기 바로 아래 줄</b>에 따로 있어요.',
+  '사진 크기 조절 막대(<b>－ 100% ＋ · 전체 보이기 · ↺ 원래대로</b>)는 사진을 가리지 않게 <b>미리보기 바로 아래 줄</b>에 따로 있어요.',
   '타임라인 음악 블록을 <b>꾹 누르면</b> 바로 삭제돼요 (실행 취소로 되돌릴 수 있어요).',
   '아래 <b>맨 끝 🗑 삭제</b> 탭은 지금 고른 사진·클립·자막·음악을 바로 지웁니다. 사진·클립은 타임라인에서 <b>손가락으로 끌면 순서</b>가 바뀌고, 지우려면 클립 오른쪽 <b>🗑</b> 또는 아래 <b>🗑 삭제</b> 탭을 눌러요.',
   '사진 클립을 톡 눌러 고르면 오른쪽에 <b>노란 손잡이</b>가 생겨요. 끌면 사진 길이가 <b>0.5초~60초</b> 안에서 늘어나거나 줄어들어요.',
@@ -10708,6 +10715,16 @@ function boot() {
           dvh: innerHeight, sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth };
       },
       lanes: () => [...document.querySelectorAll('#trackOverlay .ov-block')].map(b => Math.round(parseFloat(b.style.top) || 0))
+    },
+    /* ---- v24: 전체 보이기 기본 · 꽉 채우기 버튼 제거 ---- */
+    v24: {
+      defaultFit: () => clipView({}).fit,
+      fitOf: c => clipView(c || clipViewTarget()).fit,
+      barActs: () => [...document.querySelectorAll('#photoBar [data-pb]')].map(b => b.dataset.pb),
+      barLabels: () => [...document.querySelectorAll('#photoBar [data-pb]')].map(b => b.textContent.trim()),
+      barOn: () => [...document.querySelectorAll('#photoBar [data-pb].on')].map(b => b.dataset.pb),
+      coverButtons: () => document.querySelectorAll('[data-pb=cover], [data-act=photoFitCover]').length,
+      editPanelFitActs: () => [...document.querySelectorAll('#toolsPanel [data-act^=photo]')].map(b => b.dataset.act)
     }
   };
 }
