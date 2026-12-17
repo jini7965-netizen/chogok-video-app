@@ -349,6 +349,7 @@ body[data-panel-tab=music] .tools-panel.has-actions, body[data-panel-tab=image] 
 .pill.ok.on{background:linear-gradient(135deg,#2fd39a,#12a274); color:#04241a}
 .tool-row{display:flex; align-items:center; gap:7px; margin-bottom:7px; flex-wrap:wrap; min-height:26px}
 .tool-row:last-child{margin-bottom:0}
+.proj-line{display:flex; align-items:center; flex-wrap:wrap; gap:7px; min-width:0}
 .tool-label{font-size:9.5px; font-weight:700; color:var(--muted); letter-spacing:.5px; min-width:40px; flex:0 0 auto; text-transform:uppercase}
 .pill{
   border:1px solid #2a3446; background:#171e2b; color:#c2ccdd; border-radius:9px;
@@ -566,42 +567,45 @@ label.chip.chk.mute-track.on{border-color:#ff8fa3; background:#3a1720; color:#ff
   .transport .tbtn.play{width:36px; height:32px}
   .transport .tbtn.icon{width:28px}
   .clock{font-size:10.5px; margin-left:2px}
-  /* ---------- v22: 타임라인 세로를 크게 줄인다(172 → 126) ----------
-     눈금자·세 트랙·간격을 슬림하게. 트랙은 손가락으로 톡 누르고 끌 수 있는
-     높이(영상 32 · 자막·이미지 28 · 음악 20)는 그대로 남긴다. */
-  .timeline{height:126px; flex:0 0 auto}
-  .tl-top{padding:2px 10px 1px; gap:7px}
-  .tl-title{font-size:10.5px}
-  .tl-toggle{padding:2px 8px; font-size:10px}
-  .tl-fit{padding:2px 8px; font-size:9.5px}
+  /* ---------- v23: 타임라인 세로를 한 번 더 크게 줄인다(126 → 94) ----------
+     눈금자·세 트랙·간격을 더 슬림하게. 영상 트랙은 썸네일과 ＋ 버튼을 손가락으로
+     톡 누르고 끌 수 있는 높이(28)를 남기고, 자막·이미지 19 · 음악 15 · 간격 1로 줄인다. */
+  .timeline{height:94px; flex:0 0 auto}
+  .tl-top{padding:1px 10px 0; gap:6px}
+  .tl-title{font-size:10px; line-height:1.2}
+  .tl-toggle{padding:1px 7px; font-size:9px; line-height:1.2}
+  .tl-fit{padding:1px 7px; font-size:9px; line-height:1.2}
   .tl-hint{display:none}
-  .tl-labels{flex:0 0 56px; padding:0 4px 2px; font-size:8.5px; gap:2px}
+  .tl-content{padding:0 24px 0 0}
+  .tl-labels{flex:0 0 52px; padding:0 4px 0; font-size:8px; gap:1px}
   .tl-labels>div{padding-left:2px}
-  .tl-labels .ruler-label{height:13px; font-size:8px}
-  .tl-labels>div:nth-child(2){height:32px}
-  .tl-labels>div:nth-child(3){height:28px}
-  .tl-labels>div:nth-child(4){height:20px}
-  .ruler{height:13px; margin-bottom:2px}
-  .ruler .tick{height:3px}
-  .ruler .tick.major{height:6px}
-  .ruler .lab{bottom:1px; font-size:8px}
-  .track{margin-bottom:2px}
-  .track[data-track=video]{height:32px}
-  .track[data-track=overlay]{height:28px}
-  .track[data-track=audio]{height:20px}
-  .clip-name{left:5px; top:2px; font-size:9.5px}
-  .clip-badges{left:4px; bottom:1px}
-  .badge{font-size:7.5px; padding:0 4px}
-  .tl-add{top:1px; height:30px; width:34px; font-size:17px}
-  .ov-block{height:12px; padding:0 5px; font-size:8.5px}
-  .audio-block{padding:0 16px 0 6px; font-size:9.5px}
-  .track-empty{font-size:9.5px}
-  /* 자막·음악 길이 조절 손잡이도 슬림한 트랙에 맞춰 조금 짧게 — 옆 줄 블록을 가리지 않게 */
-  .trim-handle{top:-3px; bottom:-3px}
-  .trim-handle:before{height:18px}
-  .tools-panel{height:124px; flex:0 0 auto; padding:6px 10px 5px}
+  .tl-labels .ruler-label{height:10px; font-size:7.5px}
+  .tl-labels>div:nth-child(2){height:28px}
+  .tl-labels>div:nth-child(3){height:19px}
+  .tl-labels>div:nth-child(4){height:15px}
+  .ruler{height:10px; margin-bottom:1px}
+  .ruler .tick{height:2px}
+  .ruler .tick.major{height:5px}
+  .ruler .lab{bottom:0; font-size:7.5px}
+  .track{margin-bottom:1px}
+  .track[data-track=video]{height:28px}
+  .track[data-track=overlay]{height:19px}
+  .track[data-track=audio]{height:15px}
+  .clip-block{top:1px; bottom:1px}
+  .clip-name{left:5px; top:1px; font-size:9px}
+  .clip-badges{left:4px; bottom:0}
+  .badge{font-size:7px; padding:0 3px}
+  .tl-add{top:1px; height:26px; width:32px; font-size:16px}
+  .ov-block{top:1px; height:9px; padding:0 4px; font-size:7.5px; line-height:1}
+  .ov-block .ico{font-size:7.5px}
+  .audio-block{top:1px; bottom:1px; padding:0 14px 0 5px; font-size:9px}
+  .track-empty{font-size:8.5px}
+  /* 자막·음악 길이 조절 손잡이도 슬림한 트랙에 맞춰 짧게 — 옆 줄 블록을 가리지 않게 */
+  .trim-handle{top:-2px; bottom:-2px}
+  .trim-handle:before{height:14px}
+  .tools-panel{height:98px; flex:0 0 auto; padding:5px 10px 3px}
   /* 도구 패널을 접으면(✓ 확인 후) 남는 세로 공간은 미리보기 창이 가져간다(편집 화면) */
-  body.tools-folded .timeline:not(.tl-collapsed){flex:1 1 auto; height:auto; min-height:126px}
+  body.tools-folded .timeline:not(.tl-collapsed){flex:1 1 auto; height:auto; min-height:94px}
   body.tools-folded .toolbox{flex:0 0 auto}
   .panel-actions{margin:0 -10px 5px; padding:5px 10px 5px; gap:6px}
   .tools-panel.has-actions, body[data-panel-tab=text] .tools-panel.has-actions,
@@ -785,7 +789,7 @@ body[data-panel-tab=speed] .tools-panel.collapsed{height:0; padding-top:0; paddi
 @media (max-width:900px){
   /* 타임라인은 펴 둔 채(클립을 보며), 도구 영역만 속도·길이 조작에 맞게 넓힌다 */
   body[data-panel-tab=speed] .stage-inner{height:min(24vh,210px)}
-  body[data-panel-tab=speed] .timeline{height:126px; min-height:126px}
+  body[data-panel-tab=speed] .timeline{height:94px; min-height:94px}
   body[data-panel-tab=speed] .tools-panel{height:clamp(232px,40vh,336px); padding:9px 10px 10px}
   body[data-panel-tab=speed] .tool-row{gap:6px; margin-bottom:5px; min-height:24px}
   body[data-panel-tab=speed] .tools-panel .pill{min-height:28px; padding:5px 9px; font-size:11px}
@@ -1196,14 +1200,14 @@ body.preview-max #btnFullscreen{border-color:var(--gold); color:#ffe6a8}
 @media (max-width:480px){
   /* v22: 휴대폰 편집(통합) 화면은 남는 세로 공간을 미리보기 창이 모두 가져간다.
      100dvh 에서 상단바(44 + 안전영역)를 뺀 만큼이 편집 화면 높이고, 그 안에서
-     타임라인(126)·도구 패널(124)·하단 탭(44 + 홈바)을 뺀 나머지가 윗부분 미리보기 창이 된다.
+     타임라인(94)·도구 패널(98)·하단 탭(44 + 홈바)을 뺀 나머지가 윗부분 미리보기 창이 된다.
      → 기기 높이가 달라도, ✓ 확인으로 도구를 접어도 미리보기가 저절로 그만큼 커지고
        재생 바·타임라인·하단 탭이 잘리거나 아래가 비지 않는다. */
   body:not([data-panel-tab]):not(.preview-max){overflow:hidden}
   body:not([data-panel-tab]):not(.preview-max) .studio{
     display:flex; flex-direction:column; height:calc(100dvh - 44px - var(--sat)); min-height:0; overflow:hidden}
   body:not([data-panel-tab]):not(.preview-max) .stage{display:flex; flex-direction:column; flex:1 1 auto; height:auto; min-height:220px}
-  body:not([data-panel-tab]):not(.preview-max) .timeline{flex:0 0 auto; height:126px; min-height:126px}
+  body:not([data-panel-tab]):not(.preview-max) .timeline{flex:0 0 auto; height:94px; min-height:94px}
   body:not([data-panel-tab]):not(.preview-max) .toolbox{flex:0 0 auto; min-height:0}
   body:not([data-panel-tab]):not(.preview-max) .stage-inner{flex:1 1 auto; height:auto; min-height:0; padding:0}
   body:not([data-panel-tab]):not(.preview-max) .photobar-slot{height:40px}
@@ -1215,14 +1219,25 @@ body.preview-max #btnFullscreen{border-color:var(--gold); color:#ffe6a8}
   .preview-wrap.fill .preview-hud{left:8px; top:8px}
 }
 /* ============================================================
-   v22 — 슬림해진 타임라인(32/28/20)에 맞춘 마무리. 이 파일 뒤쪽에서 정의된 기본값
-   (.tl-add · .trim-handle)을 휴대폰·태블릿에서 다시 덮는다(같은 선택자, 나중 규칙 우선).
+   v23 — 한 번 더 슬림해진 타임라인(28/19/15)에 맞춘 마무리와, 편집(기본) 탭 도구 칸을
+   더 컴팩트하게(124 → 98). 이 파일 뒤쪽에서 정의된 기본값(.tl-add · .trim-handle)과
+   다른 탭 패널 규칙을 건드리지 않도록 편집 탭(body:not([data-panel-tab]))에만 적용한다.
    ============================================================ */
 @media (max-width:900px){
-  .tl-add{top:1px; height:30px; width:34px; font-size:17px}
-  .trim-handle{top:-3px; bottom:-3px}
-  .trim-handle:before{height:18px}
-  .ov-block.narrow .trim-handle:before, .audio-block.narrow .trim-handle:before{height:15px}
+  .tl-add{top:1px; height:26px; width:32px; font-size:16px}
+  .trim-handle{top:-2px; bottom:-2px}
+  .trim-handle:before{height:14px}
+  .ov-block.narrow .trim-handle:before, .audio-block.narrow .trim-handle:before{height:12px}
+  /* 편집 탭: ✓ 확인 줄·프로젝트 버튼 두 줄·자동 저장 안내 줄을 타이트하게 */
+  body:not([data-panel-tab]) .tools-panel{height:99px; padding:0 10px 1px}
+  body:not([data-panel-tab]) .tools-panel.collapsed{height:0; padding-top:0; padding-bottom:0}
+  body:not([data-panel-tab]) .panel-actions{margin:0 -10px 2px; padding:2px 10px; gap:5px}
+  body:not([data-panel-tab]) .panel-actions .pill{min-height:24px; padding:3px 11px; font-size:10.5px; line-height:1.15}
+  body:not([data-panel-tab]) .panel-actions .pill.ok{padding:3px 13px; font-size:11.5px}
+  body:not([data-panel-tab]) .tool-row{gap:4px; margin-bottom:2px; min-height:20px}
+  body:not([data-panel-tab]) .proj-line{gap:4px}
+  body:not([data-panel-tab]) .tools-panel .pill{min-height:24px; padding:3px 7px; font-size:10px; line-height:1.15}
+  body:not([data-panel-tab]) .save-info{flex:0 0 100%; font-size:9.5px; line-height:11px}
 }
 </style>
 </head>
@@ -1414,7 +1429,7 @@ body.preview-max #btnFullscreen{border-color:var(--gold); color:#ffe6a8}
   <div class="modal-card help-card">
     <button class="modal-x" id="btnHelpClose" aria-label="닫기">×</button>
     <h2>초곡샬레 선생님 1분 사용법</h2>
-    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v22</span></p>
+    <p class="export-note">처음이라면 위에서부터 그대로 따라 하면 1분 안에 영상이 완성돼요. <span style="opacity:.6">· v23</span></p>
     <ol class="help-steps" id="helpSteps"></ol>
     <div class="help-tipbox">
       <b>자주 쓰는 손동작</b>
@@ -3828,9 +3843,10 @@ function renderTimeline() {
     + (state.clips.length ? '' : `<div class="track-empty">영상·사진을 끌어다 놓거나 샘플 클립으로 시작해 보세요</div>`);
 
   /* overlay track — 겹치는 자막·스티커는 레인을 나눠 모두 보이게 */
-  /* v22: 휴대폰 타임라인이 슬림해져 자막·이미지 트랙이 28px — 레인 2줄(12px)로 나눠 겹침을 피한다 */
-  const LANE_H = window.innerWidth <= 900 ? 12 : 14, LANE_TOP = 2;
-  const LANE_MAX = LANE_H === 12 ? 1 : 2;
+  /* v23: 휴대폰 타임라인이 더 슬림해져 자막·이미지 트랙이 19px — 레인 2줄(9px)로 나눠 겹침을 피한다 */
+  const TL_SLIM = window.innerWidth <= 900;
+  const LANE_H = TL_SLIM ? 9 : 14, LANE_TOP = TL_SLIM ? 1 : 2, LANE_PITCH = TL_SLIM ? 9 : 15;
+  const LANE_MAX = TL_SLIM ? 1 : 2;
   const laneEnds = [];
   const laned = state.overlays.map((o, i) => ({ o, i }))
     .sort((a, b) => (a.o.start - b.o.start) || a.i - b.i)
@@ -3850,7 +3866,7 @@ function renderTimeline() {
     const handles = sel ? `<span class="trim-handle left" data-ovtrim="left" data-id="${o.id}" title="끌어서 시작 시간 조절"></span><span class="trim-handle right" data-ovtrim="right" data-id="${o.id}" title="끌어서 끝 시간(길이) 조절"></span>` : '';
     const narrow = (Math.max(16, w - 2) < 52) ? ' narrow' : '';
     return `<div class="ov-block${o.kind === 'image' ? ' img' : ''}${o.kind === 'mosaic' ? ' mos' : ''}${sel ? ' sel' : ''}${narrow}" data-id="${o.id}"
-        style="left:${left.toFixed(1)}px;width:${Math.max(16, w - 2).toFixed(1)}px;top:${LANE_TOP + lane * (LANE_H + 1)}px" title="${fmtTime(o.start)} ~ ${fmtTime(o.end)}">
+        style="left:${left.toFixed(1)}px;width:${Math.max(16, w - 2).toFixed(1)}px;top:${LANE_TOP + lane * LANE_PITCH}px" title="${fmtTime(o.start)} ~ ${fmtTime(o.end)}">
         <span class="ico">${o.kind === 'text' ? 'T' : o.kind === 'mosaic' ? '▦' : '★'}</span><b>${esc(label)}</b>${handles}
       </div>`;
   }).join('') + (state.overlays.length ? '' : `<div class="track-empty">＋ 자막 · ★ 스티커로 얹어 보세요</div>`);
@@ -4221,12 +4237,16 @@ function editPanelHTML() {
     ${panelActionsHTML('edit')}
     <div class="tool-row">
       <span class="tool-label">프로젝트</span>
-      <button class="pill" data-act="saveProject" title="지금 편집 상태를 이 기기에 저장합니다 (자동 저장도 켜져 있어요)">${ico('save')}지금 저장</button>
-      <button class="pill primary" data-act="recentProjects" title="최근에 만든 작업 목록 — 이어서 편집·이름 바꾸기·삭제">🗂 최근 작업 <b id="recentCount">${(recentProjects || []).length}</b></button>
-      <button class="pill" data-act="resumeProject" title="이 기기에 저장된 마지막 작업을 이어서 편집합니다">${ico('open')}이어서 편집</button>
-      <button class="pill warn" data-act="newProject" title="타임라인을 비우고 새로 시작합니다">${ico('new')}새로 시작</button>
-      <button class="pill" data-act="exportProjectFile" title="지금 편집 구성을 가벼운 설정 파일(.json)로 저장합니다 — 원본 사진·영상은 들어가지 않아요">⬇ 프로젝트 파일</button>
-      <button class="pill" data-act="importProjectFile" title="저장해 둔 프로젝트 파일(.json)을 열어 이어서 편집합니다">📂 프로젝트 파일 열기</button>
+      <div class="proj-line">
+        <button class="pill" data-act="saveProject" title="지금 편집 상태를 이 기기에 저장합니다 (자동 저장도 켜져 있어요)">${ico('save')}지금 저장</button>
+        <button class="pill primary" data-act="recentProjects" title="최근에 만든 작업 목록 — 이어서 편집·이름 바꾸기·삭제">🗂 최근 작업 <b id="recentCount">${(recentProjects || []).length}</b></button>
+        <button class="pill" data-act="resumeProject" title="이 기기에 저장된 마지막 작업을 이어서 편집합니다">${ico('open')}이어서 편집</button>
+      </div>
+      <div class="proj-line">
+        <button class="pill warn" data-act="newProject" title="타임라인을 비우고 새로 시작합니다">${ico('new')}새로 시작</button>
+        <button class="pill" data-act="exportProjectFile" title="지금 편집 구성을 가벼운 설정 파일(.json)로 저장합니다 — 원본 사진·영상은 들어가지 않아요">⬇ 프로젝트 파일</button>
+        <button class="pill" data-act="importProjectFile" title="저장해 둔 프로젝트 파일(.json)을 열어 이어서 편집합니다">📂 프로젝트 파일 열기</button>
+      </div>
       <span class="save-info" id="saveInfo">${saveInfoText()}</span>
     </div>
     <div class="tool-row"><span class="hint-inline">프로젝트 파일(.json)은 편집 구성만 담은 가벼운 설정 파일이에요 — 원본 사진·영상 파일은 포함되지 않아 같은 기기에서 이어서 편집할 때 쓰고, 아이 얼굴이 담긴 원본은 따로 보관해 주세요.</span></div>
@@ -10237,7 +10257,7 @@ async function runAutoMagic() {
 
 /* ---------------- 선생님용 사용법 ---------------- */
 const HELP_STEPS = [
-  { ico: 'frame', t: '사진·영상 올리기 · 사진 크기 맞추기', d: '편집 탭에서 <b>＋ 사진 여러 장</b>을 눌러 사진첩에서 한 번에 고르세요. 휴대폰에서는 윗부분 미리보기 창이 <b>화면 너비에 꽉 차게</b> 크게 보여요(v22: 타임라인과 도구 줄을 슬림하게 줄여 미리보기 창이 <b>더 넓어졌어요</b>). 올린 사진은 <b>크게·작게</b> 바꿀 수 있어요 — 미리보기 <b>바로 아래 줄</b> 막대의 <b>－ ＋</b>, <b>꽉 채우기</b>(화면 꽉 차게) · <b>전체 보이기</b>(사진이 안 잘리게 다 보이게) · <b>↺ 원래대로</b>. 9:16 틀 전체(위·아래까지)를 보려면 미리보기 오른쪽 위 <b>⤢ 전체 프레임</b>을 누르고, 더 크게 보려면 <b>⛶</b>를 누르세요.' },
+  { ico: 'frame', t: '사진·영상 올리기 · 사진 크기 맞추기', d: '편집 탭에서 <b>＋ 사진 여러 장</b>을 눌러 사진첩에서 한 번에 고르세요. 휴대폰에서는 윗부분 미리보기 창이 <b>화면 너비에 꽉 차게</b> 크게 보여요(v23: 타임라인과 도구 줄을 더 슬림하게 줄여 미리보기 창이 <b>한 번 더 넓어졌어요</b>). 올린 사진은 <b>크게·작게</b> 바꿀 수 있어요 — 미리보기 <b>바로 아래 줄</b> 막대의 <b>－ ＋</b>, <b>꽉 채우기</b>(화면 꽉 차게) · <b>전체 보이기</b>(사진이 안 잘리게 다 보이게) · <b>↺ 원래대로</b>. 9:16 틀 전체(위·아래까지)를 보려면 미리보기 오른쪽 위 <b>⤢ 전체 프레임</b>을 누르고, 더 크게 보려면 <b>⛶</b>를 누르세요.' },
   { ico: 'gift', t: '포스터 템플릿 14종으로 표지부터', d: '템플릿 탭 맨 위 <b>🖼️ 포스터 템플릿</b>에 졸업여행·크리스마스·키즈카페·새해·졸업식·설날·샬레동물원 포스터가 <b>세로 9:16 7장 · 가로 16:9 7장</b> 있어요. 그림을 톡 누르면 그대로 <b>4초 표지 장면</b>이 타임라인 맨 앞에 들어가고, 주제에 맞는 배경음악도 함께 깔려요.' },
   { ico: 'wand', t: '자동 완성 · 첫 소개화면 · 엔딩', d: '<b>✨ 1분 자동 완성</b>을 누르면 소개화면·2.5초 사진·페이드·BGM·이름표가 한 번에 들어가요. 직접 만들려면 <b>첫 소개화면</b>·<b>엔딩 인사</b>를 쓰세요.' },
   { ico: 'text', t: '자막 · 스티커 · 얼굴 모자이크', d: '자막 탭에서 <b>자주 쓰는 문구</b>를 톡 누르면 바로 들어가요. 이미지 탭의 스티커, 효과 탭의 <b>모자이크</b>로 아이 얼굴을 가릴 수 있어요.' },
@@ -10258,7 +10278,7 @@ const HELP_TIPS = [
   '아래 <b>맨 끝 🗑 삭제</b> 탭은 지금 고른 사진·클립·자막·음악을 바로 지웁니다. 사진·클립은 타임라인에서 <b>손가락으로 끌면 순서</b>가 바뀌고, 지우려면 클립 오른쪽 <b>🗑</b> 또는 아래 <b>🗑 삭제</b> 탭을 눌러요.',
   '사진 클립을 톡 눌러 고르면 오른쪽에 <b>노란 손잡이</b>가 생겨요. 끌면 사진 길이가 <b>0.5초~60초</b> 안에서 늘어나거나 줄어들어요.',
   '템플릿 탭에서 <b>크리스마스·새해·설날·생일잔치·키즈카페·자존감 대회·졸업여행·즐거운 하루</b>를 누르면 소개화면·엔딩·자막·스티커·BGM이 한 번에 들어가고, 자막은 자막 탭에서 그대로 고칠 수 있어요.',
-  '편집을 마치고 <b>✓ 확인</b>을 누르면 선택이 풀리고 도구 줄이 접혀서 윗부분 <b>미리보기 창이 한 번 더 크게</b> 펴져요(v22). 타임라인은 슬림하게 줄어 영상·자막·음악 중 필요한 곳만 보고 조절하면 돼요.',
+  '편집을 마치고 <b>✓ 확인</b>을 누르면 선택이 풀리고 도구 줄이 접혀서 윗부분 <b>미리보기 창이 한 번 더 크게</b> 펴져요(v23: 접으면 사진 창이 화면 세로의 60% 가까이 커져요). 타임라인은 더 슬림하게 줄어 영상·자막·음악 중 필요한 곳만 보고 조절하면 돼요.',
   '사진·클립을 <b>톡 누르면</b> 그 사진이 골라지면서 타임라인이 부드럽게 옆으로 흘러 <b>그 사진이 화면 맨 앞</b>에 딱 오고, 재생헤드·미리보기도 그 장면으로 바뀌어요. 순서를 바꾸려면 <b>손가락으로 끌어</b> 파란 삽입선 자리에 놓거나 편집 탭의 <b>◀ 앞으로 · 뒤로 ▶</b>를 쓰세요. 끌어서 양쪽 끝까지 가면 타임라인이 저절로 따라 흐릅니다.',
   '앱을 닫아도 <b>자동 임시저장</b>돼서 첫 화면의 <b>이어서 편집하기</b>로 돌아올 수 있어요.',
   '내보내기가 끝나면 <b>📤 카톡·앨범으로 보내기</b> 버튼이 생겨요. 누르면 카톡·앨범·에어드롭으로 바로 보낼 수 있어요 (기기가 지원하지 않으면 <b>파일 다운로드</b>만 보여요).',
@@ -10667,6 +10687,24 @@ function boot() {
           transport: q('.transport'), tl: q('.timeline'), tlTop: q('.tl-top'), tlMain: q('.tl-main'),
           tracks: [...document.querySelectorAll('.track')].map(t => Math.round(t.getBoundingClientRect().height)),
           toolbox: q('.toolbox'), panel: q('.tools-panel'), tabbar: q('.tabbar'),
+          dvh: innerHeight, sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth };
+      },
+      lanes: () => [...document.querySelectorAll('#trackOverlay .ov-block')].map(b => Math.round(parseFloat(b.style.top) || 0))
+    }
+,
+    /* ---- v23: 타임라인 한 번 더 슬림 · 편집 도구 칸 컴팩트 ---- */
+    v23: {
+      layout: () => {
+        const q = s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect();
+          return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), b: Math.round(r.bottom) }; };
+        return { topbar: q('.topbar'), stage: q('.stage'), si: q('.stage-inner'), slot: q('.photobar-slot'),
+          transport: q('.transport'), tl: q('.timeline'), tlTop: q('.tl-top'), tlMain: q('.tl-main'),
+          ruler: q('.ruler'), labels: [...document.querySelectorAll('.tl-labels>div')].map(t => Math.round(t.getBoundingClientRect().height)),
+          tracks: [...document.querySelectorAll('.track')].map(t => Math.round(t.getBoundingClientRect().height)),
+          toolbox: q('.toolbox'), panel: q('.tools-panel'), actions: q('.panel-actions'),
+          panelRows: [...document.querySelectorAll('#toolsPanel > *')].map(e => Math.round(e.getBoundingClientRect().height)),
+          panelScroll: (() => { const e = document.querySelector('.tools-panel'); return e ? { sh: e.scrollHeight, ch: e.clientHeight, top: e.scrollTop } : null; })(),
+          tabbar: q('.tabbar'), saved: q('#saveInfo'),
           dvh: innerHeight, sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth };
       },
       lanes: () => [...document.querySelectorAll('#trackOverlay .ov-block')].map(b => Math.round(parseFloat(b.style.top) || 0))
